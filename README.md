@@ -11,6 +11,8 @@ thinking and effort, prompt caching, structured outputs, token counting,
 the Models API and the Message Batches API. Requests and replies are
 `json.Value` documents in the API's own shape.
 
+This deck is part of [Deckyard](https://github.com/deckyard), community decks for [Jennifer](https://jennifer-lang.dev/).
+
 **[Documentation](https://deckyard.github.io/deck-anthropic/)**
 
 ## Install
