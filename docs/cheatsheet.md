@@ -64,7 +64,7 @@ returned.
 | `baseUrl as string` | the API root without a trailing slash |
 | `version as string` | the `anthropic-version` sent |
 | `betas as list of string` | the `anthropic-beta` names sent |
-| `tls as http.TlsOptions` | certificate checks for `https` |
+| `tls as net.TLSOptions` | certificate checks for `https` |
 | `allowPlainHttp as bool` | whether plain `http` to another machine is allowed |
 | `timeoutMs as int` | how long one attempt may take |
 | `retries as int` | how often a retryable failure is retried |

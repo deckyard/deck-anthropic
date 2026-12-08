@@ -83,7 +83,7 @@ def const LOOPBACK as list of string init ["127.0.0.1", "localhost", "[::1]"];
  * @field baseUrl {string} the API's URL without a trailing slash, `DEFAULT_BASE_URL` unless changed
  * @field version {string} the `anthropic-version` sent
  * @field betas {list of string} the `anthropic-beta` names sent with every request
- * @field tls {http.TlsOptions} certificate checks for an `https` URL
+ * @field tls {net.TLSOptions} certificate checks for an `https` URL
  * @field allowPlainHttp {bool} whether plain `http` to another machine is allowed (the key then crosses the network in clear)
  * @field timeoutMs {int} how long one attempt may take
  * @field retries {int} how often a retryable failure is retried
@@ -96,7 +96,7 @@ export def struct Client {
     baseUrl as string,
     version as string,
     betas as list of string,
-    tls as http.TlsOptions,
+    tls as net.TLSOptions,
     allowPlainHttp as bool,
     timeoutMs as int,
     retries as int,
@@ -266,7 +266,7 @@ export func client(apiKey as string) {
         baseUrl: DEFAULT_BASE_URL,
         version: API_VERSION,
         betas: [],
-        tls: http.TlsOptions{},
+        tls: net.TLSOptions{},
         allowPlainHttp: false,
         timeoutMs: DEFAULT_TIMEOUT_MS,
         retries: DEFAULT_RETRIES,
@@ -347,10 +347,10 @@ export func withPlainHttp(c as Client) {
  * with a certificate from a private CA.
  *
  * @param c {Client} the client
- * @param tls {http.TlsOptions} the options (`caCert`, `skipVerify`)
+ * @param tls {net.TLSOptions} the options (`caCert`, `skipVerify`)
  * @return {Client} the client
  */
-export func withTls(c as Client, tls as http.TlsOptions) {
+export func withTls(c as Client, tls as net.TLSOptions) {
     $c.tls = $tls;
     return $c;
 }
@@ -473,7 +473,7 @@ func attempt(
     what as string) {
     def timeoutMs as int init $c.timeoutMs;
     def maxBytes as int init $c.maxBytes;
-    def tls as http.TlsOptions init $c.tls;
+    def tls as net.TLSOptions init $c.tls;
     def t as task of http.BytesResponse init spawn {
         return http.sendBytes(
             $method,
@@ -919,16 +919,13 @@ export func model(c as Client, id as string) {
 # httpOptions is the http.Options a positional timeout, body cap and TLS
 # setting stand for: a timeout of 0 means no idle timeout, as it did for the
 # positional calls.
-func httpOptions(timeoutMs as int, maxBytes as int, tls as http.TlsOptions) {
+func httpOptions(timeoutMs as int, maxBytes as int, tls as net.TLSOptions) {
     def o as http.Options;
     $o.timeoutMs = $timeoutMs;
     if ($timeoutMs == 0) {
         $o.timeoutMs = math.MAX_INT;
     }
     $o.maxBytes = $maxBytes;
-    def t as net.TLSOptions;
-    $t.skipVerify = $tls.skipVerify;
-    $t.caCert = $tls.caCert;
-    $o.tlsOptions = $t;
+    $o.tlsOptions = $tls;
     return $o;
 }

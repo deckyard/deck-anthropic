@@ -202,7 +202,7 @@ func testClientAndSettings() {
     testing.assertEqual(withRetries($c, 0).retries, 0);
     testing.assertEqual(withMaxBytes($c, 65536).maxBytes, 65536);
     testing.assertTrue(withPlainHttp($c).allowPlainHttp);
-    testing.assertTrue(withTls($c, http.TlsOptions{skipVerify: true}).tls.skipVerify);
+    testing.assertTrue(withTls($c, net.TLSOptions{skipVerify: true}).tls.skipVerify);
 }
 
 func testBadSettingsAreRefusedWithoutTheKey() {
