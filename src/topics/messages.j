@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # anthropic - messages: building a Messages request and its content blocks,
 # `chat`, `countTokens`, and reading a reply. Spliced into anthropic.j via
@@ -103,7 +103,7 @@ func checkRequest(req as json.Value, what as string) {
         fail($what + ": the request has no messages list");
     }
     if (json.typeOf($req, "/stream") == "bool" and json.asBool($req, "/stream")) {
-        fail($what + ": streaming is not supported; leave stream unset");
+        fail($what + ": the request has stream set; use openStream for a streamed reply");
     }
 }
 
@@ -138,7 +138,7 @@ func withMapAt(v as json.Value, ptr as string) {
  * @example
  *   def req as json.Value init anthropic.newRequest(anthropic.DEFAULT_MODEL);
  */
-export func newRequest(model as string) {
+export func newRequest(model as string) as json.Value {
     if (not regex.matches(MODEL_FORM, $model)) {
         fail("a model id is lower-case letters, digits and -.:@/, got " + shown($model));
     }
@@ -158,7 +158,7 @@ export func newRequest(model as string) {
  * @example
  *   $req = anthropic.withMaxTokens($req, 1024);
  */
-export func withMaxTokens(req as json.Value, n as int) {
+export func withMaxTokens(req as json.Value, n as int) as json.Value {
     checkMap($req, "the request");
     checkRange($n, 0, 300000, "max_tokens");
     return json.set($req, "/max_tokens", $n);
@@ -171,7 +171,7 @@ export func withMaxTokens(req as json.Value, n as int) {
  * @param text {string} the system prompt
  * @return {json.Value} the request
  */
-export func withSystem(req as json.Value, text as string) {
+export func withSystem(req as json.Value, text as string) as json.Value {
     checkMap($req, "the request");
     return json.set($req, "/system", $text);
 }
@@ -186,7 +186,7 @@ export func withSystem(req as json.Value, text as string) {
  * @example
  *   $req = anthropic.withSystemBlocks($req, [anthropic.withCacheControl(anthropic.textBlock($manual), "")]);
  */
-export func withSystemBlocks(req as json.Value, blocks as list of json.Value) {
+export func withSystemBlocks(req as json.Value, blocks as list of json.Value) as json.Value {
     checkMap($req, "the request");
     return json.set($req, "/system", json.list($blocks));
 }
@@ -230,7 +230,7 @@ func turnOf(role as string, content as json.Value) {
  * @example
  *   $req = anthropic.addUserText($req, "Summarise this in one line.");
  */
-export func addUserText(req as json.Value, text as string) {
+export func addUserText(req as json.Value, text as string) as json.Value {
     return addTurn($req, json.set(json.set(json.map(), "/role", "user"), "/content", $text));
 }
 
@@ -244,7 +244,7 @@ export func addUserText(req as json.Value, text as string) {
  * @example
  *   $req = anthropic.addUser($req, [anthropic.pdfBlock($pdf), anthropic.textBlock("Summarise it.")]);
  */
-export func addUser(req as json.Value, blocks as list of json.Value) {
+export func addUser(req as json.Value, blocks as list of json.Value) as json.Value {
     return addTurn($req, turnOf("user", json.list($blocks)));
 }
 
@@ -257,7 +257,7 @@ export func addUser(req as json.Value, blocks as list of json.Value) {
  * @param content {json.Value} a string or a list of blocks, exactly as the API returned them
  * @return {json.Value} the request
  */
-export func addAssistant(req as json.Value, content as json.Value) {
+export func addAssistant(req as json.Value, content as json.Value) as json.Value {
     return addTurn($req, turnOf("assistant", $content));
 }
 
@@ -274,7 +274,7 @@ export func addAssistant(req as json.Value, content as json.Value) {
  *   def reply as json.Value init anthropic.chat($c, $req);
  *   $req = anthropic.addUserText(anthropic.addReply($req, $reply), "And the next one?");
  */
-export func addReply(req as json.Value, reply as json.Value) {
+export func addReply(req as json.Value, reply as json.Value) as json.Value {
     if (json.typeOf($reply, "/content") != "list") {
         fail("the reply has no content list");
     }
@@ -287,7 +287,7 @@ export func addReply(req as json.Value, reply as json.Value) {
  * @param text {string} the text
  * @return {json.Value} `{"type": "text", "text": ...}`
  */
-export func textBlock(text as string) {
+export func textBlock(text as string) as json.Value {
     def m as map of string to string init {"type": "text", "text": $text};
     return json.map($m);
 }
@@ -322,7 +322,7 @@ func base64Block(type as string, mediaType as string, data as bytes) {
  * @example
  *   def img as json.Value init anthropic.imageBlock("image/png", fs.readBytes("chart.png"));
  */
-export func imageBlock(mediaType as string, data as bytes) {
+export func imageBlock(mediaType as string, data as bytes) as json.Value {
     if (not lists.contains(["image/jpeg", "image/png", "image/gif", "image/webp"], $mediaType)) {
         fail("an image is image/jpeg, image/png, image/gif or image/webp, got " + shown($mediaType));
     }
@@ -337,7 +337,7 @@ export func imageBlock(mediaType as string, data as bytes) {
  * @return {json.Value} `{"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data"}}`
  * @throws {AnthropicError} kind "anthropic" when the data does not start with `%PDF-`
  */
-export func pdfBlock(data as bytes) {
+export func pdfBlock(data as bytes) as json.Value {
     if (len($data) < 5 or encoding.decode("utf-8", $data[..5]) != "%PDF-") {
         fail("a PDF starts with %PDF-");
     }
@@ -354,7 +354,7 @@ export func pdfBlock(data as bytes) {
  * @return {json.Value} the same with `"cache_control": {"type": "ephemeral"[, "ttl"]}`
  * @throws {AnthropicError} kind "anthropic" for another TTL or a value that is not an object
  */
-export func withCacheControl(v as json.Value, ttl as string) {
+export func withCacheControl(v as json.Value, ttl as string) as json.Value {
     checkMap($v, "what carries cache_control");
     def cc as map of string to string init {"type": "ephemeral"};
     if ($ttl != "") {
@@ -376,7 +376,7 @@ export func withCacheControl(v as json.Value, ttl as string) {
  * @return {json.Value} the request with `"thinking": {"type": "adaptive"[, "display"]}`
  * @throws {AnthropicError} kind "anthropic" for another display
  */
-export func withThinking(req as json.Value, display as string) {
+export func withThinking(req as json.Value, display as string) as json.Value {
     checkMap($req, "the request");
     def t as map of string to string init {"type": "adaptive"};
     if ($display != "") {
@@ -398,7 +398,7 @@ export func withThinking(req as json.Value, display as string) {
  * @return {json.Value} the request
  * @throws {AnthropicError} kind "anthropic" for another level
  */
-export func withEffort(req as json.Value, effort as string) {
+export func withEffort(req as json.Value, effort as string) as json.Value {
     checkMap($req, "the request");
     if (not lists.contains(["low", "medium", "high", "xhigh", "max"], $effort)) {
         fail("an effort is low, medium, high, xhigh or max, got " + shown($effort));
@@ -416,7 +416,7 @@ export func withEffort(req as json.Value, effort as string) {
  * @return {json.Value} the request with `"output_config": {"format": {"type": "json_schema", "schema"}}`
  * @throws {AnthropicError} kind "anthropic" when the schema is not an object
  */
-export func withFormat(req as json.Value, schema as json.Value) {
+export func withFormat(req as json.Value, schema as json.Value) as json.Value {
     checkMap($req, "the request");
     checkMap($schema, "a schema");
     def f as json.Value init json.set(
@@ -435,7 +435,7 @@ export func withFormat(req as json.Value, schema as json.Value) {
  * @param req {json.Value} the request
  * @return {json.Value} the request
  */
-export func withFallbacks(req as json.Value) {
+export func withFallbacks(req as json.Value) as json.Value {
     checkMap($req, "the request");
     return json.set($req, "/fallbacks", "default");
 }
@@ -454,7 +454,7 @@ export func withFallbacks(req as json.Value) {
  *   def reply as json.Value init anthropic.chat($c, $req);
  *   io.printf("%s\n", anthropic.text($reply));
  */
-export func chat(c as Client, req as json.Value) {
+export func chat(c as Client, req as json.Value) as json.Value {
     checkRequest($req, "messages");
     if (json.typeOf($req, "/max_tokens") != "int") {
         fail("messages: the request has no max_tokens");
@@ -481,7 +481,7 @@ export func chat(c as Client, req as json.Value) {
  * @example
  *   io.printf("%d tokens\n", anthropic.countTokens($c, $req));
  */
-export func countTokens(c as Client, req as json.Value) {
+export func countTokens(c as Client, req as json.Value) as int {
     checkRequest($req, "count_tokens");
     def body as json.Value init $req;
     for (def k in NOT_COUNTED) {
@@ -532,7 +532,7 @@ func blockType(b as json.Value) {
  * @param reply {json.Value} the reply
  * @return {string} the text, `""` when there is none
  */
-export func text(reply as json.Value) {
+export func text(reply as json.Value) as string {
     checkReply($reply);
     def content as json.Value init json.get($reply, "/content");
     def parts as list of string init [];
@@ -557,7 +557,7 @@ export func text(reply as json.Value) {
  *       io.printf("%s %s %v\n", $call.id, $call.name, $call.input);
  *   }
  */
-export func toolCalls(reply as json.Value) {
+export func toolCalls(reply as json.Value) as list of ToolCall {
     checkReply($reply);
     def content as json.Value init json.get($reply, "/content");
     def out as list of ToolCall init [];
@@ -590,7 +590,7 @@ export func toolCalls(reply as json.Value) {
  * @param reply {json.Value} the reply
  * @return {string} `end_turn`, `max_tokens`, `stop_sequence`, `tool_use`, `pause_turn`, `refusal`, `model_context_window_exceeded`, or `compaction` (beta)
  */
-export func stopReason(reply as json.Value) {
+export func stopReason(reply as json.Value) as string {
     return textAt($reply, "/stop_reason");
 }
 
@@ -601,7 +601,7 @@ export func stopReason(reply as json.Value) {
  * @param reply {json.Value} the reply
  * @return {string} such as `cyber`, `bio`, `frontier_llm`, `reasoning_extraction` or `general_harms`; `""` when the reply is not a refusal or names no category
  */
-export func refusalCategory(reply as json.Value) {
+export func refusalCategory(reply as json.Value) as string {
     if (stopReason($reply) != "refusal") {
         return "";
     }
@@ -617,7 +617,7 @@ export func refusalCategory(reply as json.Value) {
  *   def u as anthropic.Usage init anthropic.usage($reply);
  *   io.printf("%d read from the cache\n", $u.cachedTokens);
  */
-export func usage(reply as json.Value) {
+export func usage(reply as json.Value) as Usage {
     def cached as int init intAt($reply, "/usage/cache_read_input_tokens");
     def written as int init intAt($reply, "/usage/cache_creation_input_tokens");
     def input as int init intAt($reply, "/usage/input_tokens") + $cached + $written;

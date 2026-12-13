@@ -20,7 +20,8 @@ def reply as json.Value init anthropic.chat($c, $req);
 `max_tokens` at `DEFAULT_MAX_TOKENS` (16000), which suits a reply that is
 not streamed; `withMaxTokens(req, n)` changes the cap on the reply.
 `chat` refuses a request without `model`, `max_tokens` or a `messages`
-list, and one with `stream` set.
+list, and one with `stream` set: a streamed reply goes through
+`openStream` ([Streaming](streaming.md)).
 
 ## The conversation
 

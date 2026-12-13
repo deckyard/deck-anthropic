@@ -29,7 +29,7 @@ returned.
 | `DEFAULT_BASE_URL` | `"https://api.anthropic.com"` | where the API is served |
 | `API_VERSION` | `"2026-10-21"` | the `anthropic-version` a fresh client sends |
 | `DEFAULT_MODEL` | `"claude-opus-5-5"` | the model the docs and examples use |
-| `DEFAULT_TIMEOUT_MS` | `600000` | how long one attempt may take (10 minutes) |
+| `DEFAULT_TIMEOUT_MS` | `600000` | how long one attempt may take (10 minutes); for a stream, the longest wait for the next byte |
 | `DEFAULT_RETRIES` | `2` | retries of a 408, 409, 429, 5xx or a failed connection |
 | `MAX_RETRY_WAIT_MS` | `60000` | the longest `retry-after-ms` / `retry-after` waited for |
 | `DEFAULT_MAX_BYTES` | `67108864` | the largest reply read (64 MiB) |
@@ -130,6 +130,49 @@ returned.
 | `id as string` | the `tool_use` block's id, which its `tool_result` answers |
 | `name as string` | the tool's name |
 | `input as json.Value` | the input, an object (`{}` when the block has none) |
+
+## Streaming
+
+| Function | Returns | Does |
+|---|---|---|
+| `openStream(c, req)` | `Stream` | send the request with `stream` on; return once the reply has begun |
+| `next(s)` | `StreamEvent` | the next event, waiting for it; `done` at `message_stop` |
+| `closeStream(s)` | `null` | end a stream early (safe twice) |
+| `streamReply(s)` | `json.Value` | the whole reply of a stream that is done, as `chat` returns it |
+
+Opening is retried like any request; once open, nothing is retried. An
+`error` event is an `AnthropicError` with `status` 200 and its `type`; a
+stream that ends before `message_stop` is kind `"closed"`; an event over
+16 MiB, the stream over `maxBytes` or more than 4096 blocks is `"limit"`;
+no byte within `timeoutMs` is `"timeout"`.
+
+### `Stream`
+
+| Field | Meaning |
+|---|---|
+| `client as Client` | the client that opened it |
+| `events as sse.Stream` | the event stream under it |
+| `what as string` | the request, for messages |
+| `requestId as string` | the reply's `request-id` header |
+| `started as bool` | whether `message_start` has arrived |
+| `message as json.Value` | the message so far, without its content |
+| `blocks as list of json.Value` | the content blocks as they started, signatures and citations added |
+| `pieces as list of string` | each block's streamed text, thinking or partial input so far |
+| `reply as json.Value` | the whole reply, once `done` |
+| `done as bool` | whether the reply has ended |
+
+### `StreamEvent`
+
+| Field | Meaning |
+|---|---|
+| `type as string` | `message_start`, `content_block_start`, `content_block_delta`, `content_block_stop`, `message_delta`, `message_stop`, `ping`, ...; `""` past the end |
+| `index as int` | the content block of a `content_block_*` event, -1 otherwise |
+| `delta as string` | a delta's type: `text_delta`, `thinking_delta`, `input_json_delta`, `signature_delta`, `citations_delta` |
+| `text as string` | the answer text a `text_delta` added |
+| `thinking as string` | the thinking a `thinking_delta` added |
+| `data as json.Value` | the event's whole data |
+| `done as bool` | whether the reply has ended; the connection is then closed |
+| `stream as Stream` | the stream to read on from |
 
 ## Tools
 

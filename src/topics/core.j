@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # anthropic - core: the client and its settings, errors, the HTTP exchange
 # with its deadline, cap and retries, JSON replies, `call` and the Models
@@ -20,8 +20,10 @@ export def const API_VERSION as string init "2026-10-21";
 export def const DEFAULT_MODEL as string init "claude-opus-5-5";
 
 /**
- * How long one attempt may take, in milliseconds: 10 minutes. A reply is
- * not streamed, so a long generation arrives only when it is complete.
+ * How long one attempt may take, in milliseconds: 10 minutes. A reply
+ * `chat` reads arrives only when it is complete; a stream (`openStream`)
+ * takes it as the longest wait for the reply to begin and for each next
+ * byte.
  */
 export def const DEFAULT_TIMEOUT_MS as int init 600000;
 
@@ -257,7 +259,7 @@ func checkId(id as string, what as string) {
  * @example
  *   def c as anthropic.Client init anthropic.client(os.getEnv("ANTHROPIC_API_KEY"));
  */
-export func client(apiKey as string) {
+export func client(apiKey as string) as Client {
     if (not regex.matches(KEY_FORM, $apiKey)) {
         fail("an API key is 1 to 512 printable ASCII characters without spaces (is ANTHROPIC_API_KEY set?)");
     }
@@ -320,7 +322,7 @@ func checkUrl(c as Client) {
  * @return {Client} the client
  * @throws {AnthropicError} kind "anthropic" when the URL is not an absolute http(s) URL without query or fragment
  */
-export func withBaseUrl(c as Client, baseUrl as string) {
+export func withBaseUrl(c as Client, baseUrl as string) as Client {
     def base as string init $baseUrl;
     while (strings.endsWith($base, "/")) {
         $base = $base[..len($base) - 1];
@@ -337,7 +339,7 @@ export func withBaseUrl(c as Client, baseUrl as string) {
  * @param c {Client} the client
  * @return {Client} the client
  */
-export func withPlainHttp(c as Client) {
+export func withPlainHttp(c as Client) as Client {
     $c.allowPlainHttp = true;
     return $c;
 }
@@ -350,7 +352,7 @@ export func withPlainHttp(c as Client) {
  * @param tls {net.TLSOptions} the options (`caCert`, `skipVerify`)
  * @return {Client} the client
  */
-export func withTls(c as Client, tls as net.TLSOptions) {
+export func withTls(c as Client, tls as net.TLSOptions) as Client {
     $c.tls = $tls;
     return $c;
 }
@@ -364,7 +366,7 @@ export func withTls(c as Client, tls as net.TLSOptions) {
  * @return {Client} the client
  * @throws {AnthropicError} kind "anthropic" when it is not a date
  */
-export func withApiVersion(c as Client, version as string) {
+export func withApiVersion(c as Client, version as string) as Client {
     if (not regex.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$', $version)) {
         fail("an API version is a date YYYY-MM-DD, got " + shown($version));
     }
@@ -384,7 +386,7 @@ export func withApiVersion(c as Client, version as string) {
  * @example
  *   def reply as json.Value init anthropic.chat(anthropic.withBetas($c, [anthropic.BETA_FALLBACKS]), $req);
  */
-export func withBetas(c as Client, betas as list of string) {
+export func withBetas(c as Client, betas as list of string) as Client {
     for (def b in $betas) {
         if (not regex.matches(BETA_FORM, $b)) {
             fail("a beta name is 1 to 128 letters, digits and ._-, got " + shown($b));
@@ -401,7 +403,7 @@ export func withBetas(c as Client, betas as list of string) {
  * @param ms {int} 1000 to 86400000 milliseconds
  * @return {Client} the client
  */
-export func withTimeout(c as Client, ms as int) {
+export func withTimeout(c as Client, ms as int) as Client {
     checkRange($ms, 1000, 86400000, "the timeout");
     $c.timeoutMs = $ms;
     return $c;
@@ -418,7 +420,7 @@ export func withTimeout(c as Client, ms as int) {
  * @param retries {int} 0 to 10
  * @return {Client} the client
  */
-export func withRetries(c as Client, retries as int) {
+export func withRetries(c as Client, retries as int) as Client {
     checkRange($retries, 0, 10, "the retry count");
     $c.retries = $retries;
     return $c;
@@ -432,7 +434,7 @@ export func withRetries(c as Client, retries as int) {
  * @param most {int} 65536 to 1073741824 bytes
  * @return {Client} the client
  */
-export func withMaxBytes(c as Client, most as int) {
+export func withMaxBytes(c as Client, most as int) as Client {
     checkRange($most, 65536, 1073741824, "the largest reply");
     $c.maxBytes = $most;
     return $c;
@@ -447,7 +449,7 @@ export func withMaxBytes(c as Client, most as int) {
  * @param most {int} 1024 to 1073741824 bytes
  * @return {Client} the client
  */
-export func withMaxToolInput(c as Client, most as int) {
+export func withMaxToolInput(c as Client, most as int) as Client {
     checkRange($most, 1024, 1073741824, "the largest tool input");
     $c.maxToolInput = $most;
     return $c;
@@ -836,7 +838,7 @@ func mapReply(v as json.Value, what as string) {
  * @example
  *   def page as json.Value init anthropic.call($c, "GET", "/v1/models?limit=5", json.decode("null"));
  */
-export func call(c as Client, method as string, path as string, body as json.Value) {
+export func call(c as Client, method as string, path as string, body as json.Value) as json.Value {
     if (not lists.contains(["GET", "POST", "PUT", "PATCH", "DELETE"], $method)) {
         fail("a method is GET, POST, PUT, PATCH or DELETE, got " + shown($method));
     }
@@ -869,7 +871,7 @@ export func call(c as Client, method as string, path as string, body as json.Val
  *       io.printf("%s\n", json.asString($m, "/id"));
  *   }
  */
-export func models(c as Client) {
+export func models(c as Client) as list of json.Value {
     def all as list of json.Value init [];
     def after as string init "";
     def read as int init 0;
@@ -911,7 +913,7 @@ export func models(c as Client) {
  *   def m as json.Value init anthropic.model($c, "claude-opus-5-5");
  *   io.printf("%d\n", json.asInt($m, "/max_input_tokens"));
  */
-export func model(c as Client, id as string) {
+export func model(c as Client, id as string) as json.Value {
     checkId($id, "a model id");
     return mapReply(api($c, "GET", "/v1/models/" + $id, "", "model " + $id), "model " + $id);
 }

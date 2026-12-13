@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # anthropic - batches: the Message Batches API, from creating a batch to
 # reading its JSONL results. Spliced into anthropic.j via include.
@@ -22,7 +22,7 @@ def const CUSTOM_ID as string init '^[a-zA-Z0-9_-]{1,64}$';
  * @example
  *   $reqs[] = anthropic.batchRequest("q-1", anthropic.addUserText(anthropic.newRequest(anthropic.DEFAULT_MODEL), "Hi"));
  */
-export func batchRequest(customId as string, params as json.Value) {
+export func batchRequest(customId as string, params as json.Value) as json.Value {
     if (not regex.matches(CUSTOM_ID, $customId)) {
         fail("a custom_id is 1 to 64 letters, digits, _ and -, got " + shown($customId));
     }
@@ -64,7 +64,7 @@ func batchReply(v as json.Value, what as string) {
  *   def b as json.Value init anthropic.createBatch($c, $reqs);
  *   io.printf("%s\n", json.asString($b, "/id"));
  */
-export func createBatch(c as Client, requests as list of json.Value) {
+export func createBatch(c as Client, requests as list of json.Value) as json.Value {
     if (len($requests) == 0) {
         fail("create batch: no requests");
     }
@@ -100,7 +100,7 @@ export func createBatch(c as Client, requests as list of json.Value) {
  * @return {json.Value} the batch
  * @throws {AnthropicError} kind "anthropic" with status 404 for an unknown batch, or when the request fails
  */
-export func batch(c as Client, id as string) {
+export func batch(c as Client, id as string) as json.Value {
     checkId($id, "a batch id");
     return batchReply(
         api($c, "GET", "/v1/messages/batches/" + $id, "", "batch " + $id),
@@ -118,7 +118,7 @@ export func batch(c as Client, id as string) {
  * @example
  *   def page as json.Value init anthropic.batches($c, 20, "");
  */
-export func batches(c as Client, limit as int, afterId as string) {
+export func batches(c as Client, limit as int, afterId as string) as json.Value {
     checkRange($limit, 1, 1000, "the page size");
     def path as string init "/v1/messages/batches?limit=" + convert.toString($limit);
     if ($afterId != "") {
@@ -141,7 +141,7 @@ export func batches(c as Client, limit as int, afterId as string) {
  * @return {json.Value} the batch
  * @throws {AnthropicError} kind "anthropic" when the status is not 2xx or the request fails
  */
-export func cancelBatch(c as Client, id as string) {
+export func cancelBatch(c as Client, id as string) as json.Value {
     checkId($id, "a batch id");
     def what as string init "cancel batch " + $id;
     return batchReply(api($c, "POST", "/v1/messages/batches/" + $id + "/cancel", "", $what), $what);
@@ -155,7 +155,7 @@ export func cancelBatch(c as Client, id as string) {
  * @return {json.Value} `{"id", "type": "message_batch_deleted"}`
  * @throws {AnthropicError} kind "anthropic" when the status is not 2xx or the request fails
  */
-export func deleteBatch(c as Client, id as string) {
+export func deleteBatch(c as Client, id as string) as json.Value {
     checkId($id, "a batch id");
     return api($c, "DELETE", "/v1/messages/batches/" + $id, "", "delete batch " + $id);
 }
@@ -175,7 +175,7 @@ export func deleteBatch(c as Client, id as string) {
  * @example
  *   $b = anthropic.waitBatch($c, json.asString($b, "/id"), 30000, 86400000);
  */
-export func waitBatch(c as Client, id as string, pollMs as int, timeoutMs as int) {
+export func waitBatch(c as Client, id as string, pollMs as int, timeoutMs as int) as json.Value {
     checkRange($pollMs, 1000, 3600000, "the poll interval");
     checkRange($timeoutMs, 1000, 172800000, "the timeout");
     def deadline as int init time.unixMilliseconds(time.now()) + $timeoutMs;
@@ -217,7 +217,7 @@ export func waitBatch(c as Client, id as string, pollMs as int, timeoutMs as int
  *       }
  *   }
  */
-export func batchResults(c as Client, id as string) {
+export func batchResults(c as Client, id as string) as list of json.Value {
     checkId($id, "a batch id");
     def what as string init "batch " + $id + " results";
     def r as http.BytesResponse init exchange(

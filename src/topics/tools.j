@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # anthropic - tools: tool definitions, tool results and the tool loop.
 # Spliced into anthropic.j via include.
@@ -42,7 +42,7 @@ export def struct ToolRun {
  *   def weather as json.Value init anthropic.tool("get_weather", "The current weather in a city.",
  *       json.decode('{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}'));
  */
-export func tool(name as string, description as string, schema as json.Value) {
+export func tool(name as string, description as string, schema as json.Value) as json.Value {
     if (not regex.matches(TOOL_NAME, $name)) {
         fail("a tool name is 1 to 64 letters, digits, _ and -, got " + shown($name));
     }
@@ -61,7 +61,7 @@ export func tool(name as string, description as string, schema as json.Value) {
  * @param tool {json.Value} the tool, from `tool`
  * @return {json.Value} the tool
  */
-export func withStrict(tool as json.Value) {
+export func withStrict(tool as json.Value) as json.Value {
     checkMap($tool, "a tool");
     return json.set($tool, "/strict", true);
 }
@@ -74,7 +74,7 @@ export func withStrict(tool as json.Value) {
  * @param tool {json.Value} the tool
  * @return {json.Value} the request
  */
-export func addTool(req as json.Value, tool as json.Value) {
+export func addTool(req as json.Value, tool as json.Value) as json.Value {
     checkMap($req, "the request");
     checkMap($tool, "a tool");
     def t as string init json.typeOf($req, "/tools");
@@ -95,7 +95,7 @@ export func addTool(req as json.Value, tool as json.Value) {
  * @example
  *   $req = anthropic.addTools($req, [$weather, $clock]);
  */
-export func addTools(req as json.Value, tools as list of json.Value) {
+export func addTools(req as json.Value, tools as list of json.Value) as json.Value {
     for (def t in $tools) {
         $req = addTool($req, $t);
     }
@@ -110,7 +110,7 @@ export func addTools(req as json.Value, tools as list of json.Value) {
  * @param isError {bool} whether the tool failed; the model sees `content` as the error
  * @return {json.Value} `{"type": "tool_result", "tool_use_id", "content"[, "is_error": true]}`
  */
-export func toolResult(toolUseId as string, content as string, isError as bool) {
+export func toolResult(toolUseId as string, content as string, isError as bool) as json.Value {
     if (not regex.matches('^[a-zA-Z0-9_-]{1,256}$', $toolUseId)) {
         fail("a tool_use id is letters, digits, _ and -, got " + shown($toolUseId));
     }
@@ -131,7 +131,7 @@ export func toolResult(toolUseId as string, content as string, isError as bool) 
  * @example
  *   return anthropic.toolText("18 degrees and sunny");
  */
-export func toolText(s as string) {
+export func toolText(s as string) as json.Value {
     return json.get(json.set(json.map(), "/s", $s), "/s");
 }
 
@@ -145,7 +145,7 @@ export func toolText(s as string) {
  * @example
  *   return anthropic.toolError("no city named " + $city);
  */
-export func toolError(message as string) {
+export func toolError(message as string) as json.Value {
     return json.set(json.map(), "/" + TOOL_ERROR_KEY, $message);
 }
 
@@ -370,7 +370,7 @@ func loop(
  *   def run as anthropic.ToolRun init anthropic.runTools($c, $req, runTool, 10);
  *   io.printf("%s\n", anthropic.text($run.reply));
  */
-export func runTools(c as Client, req as json.Value, handler as func, maxTurns as int) {
+export func runTools(c as Client, req as json.Value, handler as func, maxTurns as int) as ToolRun {
     return loop($c, $req, $handler, json.decode("null"), false, $maxTurns);
 }
 
@@ -397,6 +397,6 @@ export func runToolsWith(
     req as json.Value,
     handler as func,
     context as json.Value,
-    maxTurns as int) {
+    maxTurns as int) as ToolRun {
     return loop($c, $req, $handler, $context, true, $maxTurns);
 }

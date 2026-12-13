@@ -7,8 +7,8 @@
 A client for Anthropic™'s Claude™ Messages API for
 [Jennifer](https://jennifer-lang.dev/) programs, over plain HTTPS: messages
 with text, image and PDF content, tool use with a tool loop, adaptive
-thinking and effort, prompt caching, structured outputs, token counting,
-the Models API and the Message Batches API. Requests and replies are
+thinking and effort, prompt caching, structured outputs, streamed
+replies, token counting, the Models API and the Message Batches API. Requests and replies are
 `json.Value` documents in the API's own shape.
 
 This deck is part of [Deckyard](https://github.com/deckyard), community decks for [Jennifer](https://jennifer-lang.dev/).
@@ -48,16 +48,15 @@ def run as anthropic.ToolRun init anthropic.runToolsWith($c, $req, runTool, $con
 io.printf("%s (%d tool calls)\n", anthropic.text($run.reply), $run.calls);
 ```
 
-The examples in `examples/` (`chat.j`, `tools.j`, `batch.j`) read the key
+The examples in `examples/` (`chat.j`, `stream.j`, `tools.j`, `batch.j`) read the key
 from `ANTHROPIC_API_KEY`.
 
 ## Requirements
 
-Jennifer 0.28.0 or newer, the default `jennifer` binary (the deck needs the
+Jennifer 0.29.0 or newer, the default `jennifer` binary (the deck needs the
 `net` capability, so not `jennifer-tiny`), network access to
 `api.anthropic.com` and an API key from the
-[Claude Console](https://platform.claude.com). Replies are not streamed (see
-the documentation for what is not covered yet).
+[Claude Console](https://platform.claude.com).
 
 ## Development
 

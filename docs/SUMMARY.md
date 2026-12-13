@@ -9,6 +9,7 @@
 
 - [Messages](messages.md)
 - [Tool use](tools.md)
+- [Streaming](streaming.md)
 - [Message batches](batches.md)
 
 # Reference

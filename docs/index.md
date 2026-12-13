@@ -5,10 +5,10 @@
 
 A client for Anthropic™'s Claude™ Messages API, written in Jennifer over
 plain HTTPS: there is no Anthropic SDK for Jennifer. It sends messages with
-text, image and PDF content, runs tool loops, sets adaptive thinking and
-effort, places prompt-cache breakpoints, asks for structured output, counts
-tokens, lists models, and runs Message Batches. `call` reaches any other
-endpoint.
+text, image and PDF content, streams replies, runs tool loops, sets
+adaptive thinking and effort, places prompt-cache breakpoints, asks for
+structured output, counts tokens, lists models, and runs Message Batches.
+`call` reaches any other endpoint.
 
 Requests and replies are `json.Value` documents in the API's own shape, as
 the [API reference](https://platform.claude.com/docs/en/api/messages/create)
@@ -75,11 +75,13 @@ error message or a URL, but `Client` holds it: do not print a client.
 The client is a value: `withBetas($c, [...])` passed to one call changes
 that call only.
 
-**Deadlines.** A reply is not streamed: it arrives when the model has
-finished. A long generation (a high `max_tokens`, high effort) can take
-minutes, so one attempt may take 10 minutes by default, the limit the
-official SDKs use. Raise it with `withTimeout`, lower `max_tokens`, or send
-long work as a [batch](batches.md).
+**Deadlines.** A reply of `chat` arrives when the model has finished. A
+long generation (a high `max_tokens`, high effort) can take minutes, so one
+attempt may take 10 minutes by default, the limit the official SDKs use.
+Raise it with `withTimeout`, lower `max_tokens`, send long work as a
+[batch](batches.md), or [stream](streaming.md) the reply: a stream takes
+the timeout as the longest wait for the next byte, not for the whole
+reply.
 
 **Retries.** A 408, 409, 429 or 5xx reply (529 is "overloaded") is retried
 twice, and so is a transport failure that left the request unsent: a
@@ -172,11 +174,6 @@ not `Error`. A refusal is not an error: it is a reply with `stop_reason`
 
 ## Not in this version
 
-- **Streaming** (server-sent events) would need an incremental HTTP body
-  reader in the bundled `http` module, which reads a whole body; with it the
-  deck would assemble `content_block_delta` events into the same reply
-  `chat` returns, and lift the 10-minute default. Until then a long reply
-  needs a long deadline or a batch.
 - **The Files API** (`/v1/files`) needs a multipart upload, which `http`
   sends only as one body built by hand; a later version adds
   `uploadFile` and a `fileBlock` for `{"type": "file", "file_id"}` sources.
