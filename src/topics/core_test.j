@@ -9,19 +9,47 @@
 def const KEY as string init "sk-ant-api03-test-key-0123456789";
 
 # the reply of the API reference's Messages example (200)
-def const HELLO as string init '{"id":"msg_013Zva2CMHLNnXjNJJKqJ2EF","content":[{"citations":null,"text":"Hi! My name is Claude.","type":"text"}],"diagnostics":null,"model":"claude-opus-5-5","role":"assistant","stop_details":null,"stop_reason":"end_turn","stop_sequence":null,"type":"message","usage":{"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"cache_creation_input_tokens":2051,"cache_read_input_tokens":2051,"inference_geo":"global","input_tokens":2095,"output_tokens":503,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_fetch_requests":2,"web_search_requests":0},"service_tier":"standard","speed":"standard"}}';
+def const HELLO as string init '{"id":"msg_013Zva2CMHLNnXjNJJKqJ2EF",' +
+    '"content":[{"citations":null,"text":"Hi! My name is Claude.","type":"text"}],' +
+    '"diagnostics":null,"model":"claude-opus-5-5","role":"assistant","stop_details":null,' +
+    '"stop_reason":"end_turn","stop_sequence":null,"type":"message",' +
+    '"usage":{"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},' +
+    '"cache_creation_input_tokens":2051,"cache_read_input_tokens":2051,"inference_geo":"global",' +
+    '"input_tokens":2095,"output_tokens":503,"output_tokens_details":{"thinking_tokens":0},' +
+    '"server_tool_use":{"web_fetch_requests":2,"web_search_requests":0},' +
+    '"service_tier":"standard","speed":"standard"}}';
 
 # error bodies in the shape of the errors page
-def const ERR_INVALID as string init '{"type":"error","error":{"type":"invalid_request_error","message":"messages: roles must alternate between \"user\" and \"assistant\""},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fy"}';
-def const ERR_AUTH as string init '{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fa"}';
-def const ERR_RATE as string init '{"type":"error","error":{"type":"rate_limit_error","message":"Number of request tokens has exceeded your per-minute rate limit"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fb"}';
-def const ERR_OVERLOADED as string init '{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fc"}';
-def const ERR_API as string init '{"type":"error","error":{"type":"api_error","message":"Internal server error"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fd"}';
-def const ERR_NOT_FOUND as string init '{"type":"error","error":{"type":"not_found_error","message":"model: claude-opus-9"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fe"}';
+def const ERR_INVALID as string init '{"type":"error","error":{"type":"invalid_request_error",' +
+    '"message":"messages: roles must alternate between \"user\" and \"assistant\""},' +
+    '"request_id":"req_011CSHoEeqs5C35K2UUqR7Fy"}';
+def const ERR_AUTH as string init '{"type":"error","error":{"type":"authentication_error",' +
+    '"message":"invalid x-api-key"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fa"}';
+def const ERR_RATE as string init '{"type":"error","error":{"type":"rate_limit_error",' +
+    '"message":"Number of request tokens has exceeded your per-minute rate limit"},' +
+    '"request_id":"req_011CSHoEeqs5C35K2UUqR7Fb"}';
+def const ERR_OVERLOADED as string init '{"type":"error","error":{"type":"overloaded_error",' +
+    '"message":"Overloaded"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fc"}';
+def const ERR_API as string init '{"type":"error","error":{"type":"api_error",' +
+    '"message":"Internal server error"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fd"}';
+def const ERR_NOT_FOUND as string init '{"type":"error","error":{"type":"not_found_error",' +
+    '"message":"model: claude-opus-9"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fe"}';
 
 # the models list of the API reference, cut to two models over two pages
-def const MODELS_PAGE1 as string init '{"data":[{"id":"claude-opus-5-5","capabilities":{"batch":{"supported":true},"effort":{"high":{"supported":true},"low":{"supported":true},"max":{"supported":true},"medium":{"supported":true},"supported":true,"xhigh":{"supported":true}},"thinking":{"supported":true,"types":{"adaptive":{"supported":true},"disabled":{"supported":false},"enabled":{"supported":false}}}},"created_at":"2026-09-21T00:00:00Z","deprecated_at":null,"display_name":"Claude Opus 5.5","lifecycle":"active","line":"opus","max_input_tokens":1000000,"max_tokens":128000,"retires_at":null,"type":"model"}],"first_id":"claude-opus-5-5","has_more":true,"last_id":"claude-opus-5-5"}';
-def const MODELS_PAGE2 as string init '{"data":[{"id":"claude-haiku-5-5","capabilities":null,"created_at":"2026-09-01T00:00:00Z","deprecated_at":null,"display_name":"Claude Haiku 5.5","lifecycle":"active","line":"haiku","max_input_tokens":1000000,"max_tokens":128000,"retires_at":null,"type":"model"}],"first_id":"claude-haiku-5-5","has_more":false,"last_id":"claude-haiku-5-5"}';
+def const MODELS_PAGE1 as string init '{"data":[{"id":"claude-opus-5-5",' +
+    '"capabilities":{"batch":{"supported":true},"effort":{"high":{"supported":true},' +
+    '"low":{"supported":true},"max":{"supported":true},"medium":{"supported":true},' +
+    '"supported":true,"xhigh":{"supported":true}},"thinking":{"supported":true,' +
+    '"types":{"adaptive":{"supported":true},"disabled":{"supported":false},' +
+    '"enabled":{"supported":false}}}},"created_at":"2026-09-21T00:00:00Z","deprecated_at":null,' +
+    '"display_name":"Claude Opus 5.5","lifecycle":"active","line":"opus",' +
+    '"max_input_tokens":1000000,"max_tokens":128000,"retires_at":null,"type":"model"}],' +
+    '"first_id":"claude-opus-5-5","has_more":true,"last_id":"claude-opus-5-5"}';
+def const MODELS_PAGE2 as string init '{"data":[{"id":"claude-haiku-5-5","capabilities":null,' +
+    '"created_at":"2026-09-01T00:00:00Z","deprecated_at":null,"display_name":"Claude Haiku 5.5",' +
+    '"lifecycle":"active","line":"haiku","max_input_tokens":1000000,"max_tokens":128000,' +
+    '"retires_at":null,"type":"model"}],"first_id":"claude-haiku-5-5","has_more":false,' +
+    '"last_id":"claude-haiku-5-5"}';
 
 /**
  * A running fake Claude API.
@@ -69,7 +97,8 @@ func startFake(answers as list of string) {
  *
  * @param srv {httpd.Server} the server
  * @param answers {list of string} the answers
- * @return {list of string} each request as `METHOD target`, then `name: value` lines for x-api-key, anthropic-version, anthropic-beta and content-type when sent, an empty line and the body
+ * @return {list of string} each request as `METHOD target`, then `name: value` lines for x-api-key,
+ *   anthropic-version, anthropic-beta and content-type when sent, an empty line and the body
  */
 func serveFake(srv as httpd.Server, answers as list of string) {
     def seen as list of string init [];
@@ -318,7 +347,8 @@ func testModel() {
         testing.assertEqual($e.requestId, "req_fake404");
         testing.assertContains(
             $e.message,
-            "model claude-opus-9: model: claude-opus-9 (HTTP 404 not_found_error, request req_fake404)");
+            "model claude-opus-9: model: claude-opus-9 (HTTP 404 not_found_error," +
+                " request req_fake404)");
     }
     def seen as list of string init stopFake($f);
     testing.assertEqual(seenLine($seen[0]), "GET /v1/models/claude-opus-5-5");
@@ -546,7 +576,8 @@ func testAConnectionClosedMidAnswerIsKindClosedAndNotRetried() {
                 $conn,
                 encoding.encode(
                     "utf-8",
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n" +
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 500\r\n" +
+                        "\r\n" +
                         '{"data"'));
             net.close($conn);
         }
@@ -666,7 +697,8 @@ func serveRaw(l as net.Listener, replies as list of string) {
 
 func testAPostWhoseAnswerBrokeOffIsNotSentTwice() {
     # a request whose answer broke off may have run: it is never sent again
-    def short as string init "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n" +
+    def short as string init "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" +
+        "Content-Length: 500\r\n\r\n" +
         '{"id"';
     def l as net.Listener init net.listen("127.0.0.1:0");
     def addr as string init net.address($l);
@@ -851,3 +883,40 @@ func testAResetAfterTheRequestOrMidAnswerIsNotRetried() {
     }
 }
 
+func testARefusedUrlHidesItsPassword() {
+    for (def bad in ["https://user:pw@h.example", "https://h.example/v1?sig=pw"]) {
+        try {
+            withBaseUrl(client(KEY), $bad);
+            missed($bad);
+        } catch (e) {
+            testing.assertContains($e.message, "***");
+            testing.assertFalse(strings.contains($e.message, "pw"));
+        }
+    }
+}
+
+func testANonJsonReplyHidesTheKey() {
+    def f as Fake init startFake([answer(200, "oops " + KEY)]);
+    try {
+        call(fakeClient($f), "GET", "/v1/x", json.decode("null"));
+        missed("a reply that is not JSON");
+    } catch (e) {
+        testing.assertContains($e.message, 'the reply is not JSON: "oops <api key>"');
+    }
+    stopFake($f);
+}
+
+func testAVeryLongNamedWaitIsNotRetried() {
+    for (def h in ["retry-after: 10000000000", "retry-after-ms: 10000000000000"]) {
+        def f as Fake init startFake(["429\n" + $h + "\n\nslow", answer(200, "1")]);
+        try {
+            call(fakeClient($f), "GET", "/v1/x", json.decode("null"));
+            missed($h);
+        } catch (e) {
+            def err as AnthropicError init $e;
+            testing.assertEqual($err.status, 429);
+            testing.assertEqual($err.retryAfterMs, 1000000000000);
+        }
+        testing.assertEqual(len(stopFake($f)), 1);
+    }
+}

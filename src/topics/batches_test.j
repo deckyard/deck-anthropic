@@ -6,19 +6,39 @@
 # anthropic_test.j via include.
 
 # the batch of the batch-processing guide, just created
-def const BATCH_NEW as string init '{"id":"msgbatch_01HkcTjaV5uDC8jWR4ZsDV8d","type":"message_batch","processing_status":"in_progress","request_counts":{"processing":2,"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,"created_at":"2024-09-24T18:37:24.100435Z","expires_at":"2024-09-25T18:37:24.100435Z","cancel_initiated_at":null,"results_url":null}';
+def const BATCH_NEW as string init '{"id":"msgbatch_01HkcTjaV5uDC8jWR4ZsDV8d",' +
+    '"type":"message_batch","processing_status":"in_progress","request_counts":{"processing":2,' +
+    '"succeeded":0,"errored":0,"canceled":0,"expired":0},"ended_at":null,' +
+    '"created_at":"2024-09-24T18:37:24.100435Z","expires_at":"2024-09-25T18:37:24.100435Z",' +
+    '"cancel_initiated_at":null,"results_url":null}';
 
 # the same batch, ended
-def const BATCH_ENDED as string init '{"id":"msgbatch_01HkcTjaV5uDC8jWR4ZsDV8d","type":"message_batch","processing_status":"ended","request_counts":{"processing":0,"succeeded":2,"errored":1,"canceled":1,"expired":1},"ended_at":"2024-09-24T19:01:02.100435Z","created_at":"2024-09-24T18:37:24.100435Z","expires_at":"2024-09-25T18:37:24.100435Z","cancel_initiated_at":null,"results_url":"https://api.anthropic.com/v1/messages/batches/msgbatch_01HkcTjaV5uDC8jWR4ZsDV8d/results"}';
+def const BATCH_ENDED as string init '{"id":"msgbatch_01HkcTjaV5uDC8jWR4ZsDV8d",' +
+    '"type":"message_batch","processing_status":"ended","request_counts":{"processing":0,' +
+    '"succeeded":2,"errored":1,"canceled":1,"expired":1},' +
+    '"ended_at":"2024-09-24T19:01:02.100435Z","created_at":"2024-09-24T18:37:24.100435Z",' +
+    '"expires_at":"2024-09-25T18:37:24.100435Z","cancel_initiated_at":null,' +
+    '"results_url":"https://api.anthropic.com/v1/messages/batches/' +
+    'msgbatch_01HkcTjaV5uDC8jWR4ZsDV8d/results"}';
 
 # the guide's two result lines, then an errored, a canceled and an expired one
-def const RESULTS as string init '{"custom_id":"my-second-request","result":{"type":"succeeded","message":{"id":"msg_014VwiXbi91y3JMjcpyGBHX5","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Hello again! It' +
+def const RESULTS as string init '{"custom_id":"my-second-request","result":{"type":"succeeded",' +
+    '"message":{"id":"msg_014VwiXbi91y3JMjcpyGBHX5","type":"message","role":"assistant",' +
+    '"model":"claude-opus-5-5","content":[{"type":"text","text":"Hello again! It' +
     "'" + 's nice to see you. How can I assist you today? Is there anything specific you' + "'" +
-    'd like to chat about or any questions you have?"}],"stop_reason":"end_turn","stop_sequence":null,"usage":{"input_tokens":11,"output_tokens":36}}}}
-{"custom_id":"my-first-request","result":{"type":"succeeded","message":{"id":"msg_01FqfsLoHwgeFbguDgpz48m7","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Hello! How can I assist you today? Feel free to ask me any questions or let me know if there' +
+    'd like to chat about or any questions you have?"}],"stop_reason":"end_turn",' +
+    '"stop_sequence":null,"usage":{"input_tokens":11,"output_tokens":36}}}}
+{"custom_id":"my-first-request","result":{"type":"succeeded",' +
+    '"message":{"id":"msg_01FqfsLoHwgeFbguDgpz48m7","type":"message","role":"assistant",' +
+    '"model":"claude-opus-5-5","content":[{"type":"text",' +
+    '"text":"Hello! How can I assist you today? Feel free to ask me any questions or let me know ' +
+    'if there' +
     "'" + 's anything you' + "'" +
-    'd like to chat about."}],"stop_reason":"end_turn","stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":34}}}}
-{"custom_id":"bad-request","result":{"type":"errored","error":{"type":"error","error":{"type":"invalid_request_error","message":"max_tokens: Field required"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Ff"}}}
+    'd like to chat about."}],"stop_reason":"end_turn","stop_sequence":null,' +
+    '"usage":{"input_tokens":10,"output_tokens":34}}}}
+{"custom_id":"bad-request","result":{"type":"errored","error":{"type":"error",' +
+    '"error":{"type":"invalid_request_error","message":"max_tokens: Field required"},' +
+    '"request_id":"req_011CSHoEeqs5C35K2UUqR7Ff"}}}
 
 {"custom_id":"late-request","result":{"type":"canceled"}}
 {"custom_id":"old-request","result":{"type":"expired"}}

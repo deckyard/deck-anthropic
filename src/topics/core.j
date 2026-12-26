@@ -27,7 +27,10 @@ export def const DEFAULT_MODEL as string init "claude-opus-5-5";
  */
 export def const DEFAULT_TIMEOUT_MS as int init 600000;
 
-/** How often a fresh client retries a 408, 409, 429 or 5xx reply, or a request the network failed to send. */
+/**
+ * How often a fresh client retries a 408, 409, 429 or 5xx reply, or a request the network failed to
+ * send.
+ */
 export def const DEFAULT_RETRIES as int init 2;
 
 /**
@@ -63,7 +66,8 @@ def const MAX_PAGES as int init 100;
 
 # what an error message never shows: control characters and the bidi controls
 # that reorder a terminal line
-def const UNSHOWN as string init '[\x00-\x1f\x7f-\x9f\x{061c}\x{200b}-\x{200f}\x{2028}-\x{202e}\x{2060}-\x{2069}\x{feff}]';
+def const UNSHOWN as string init '[\x00-\x1f\x7f-\x9f\x{061c}\x{200b}-\x{200f}\x{2028}-\x{202e}' +
+    '\x{2060}-\x{2069}\x{feff}]';
 
 # an API key: printable ASCII without spaces
 def const KEY_FORM as string init '^[\x21-\x7e]{1,512}$';
@@ -86,12 +90,15 @@ def const LOOPBACK as list of string init ["127.0.0.1", "localhost", "[::1]"];
  * @field version {string} the `anthropic-version` sent
  * @field betas {list of string} the `anthropic-beta` names sent with every request
  * @field tls {net.TLSOptions} certificate checks for an `https` URL
- * @field allowPlainHttp {bool} whether plain `http` to another machine is allowed (the key then crosses the network in clear)
+ * @field allowPlainHttp {bool} whether plain `http` to another machine is allowed (the key then
+ *   crosses the network in clear)
  * @field timeoutMs {int} how long one attempt may take
  * @field retries {int} how often a retryable failure is retried
- * @field backoffMs {int} the first wait before a retry without `retry-after`, doubled for each further one
+ * @field backoffMs {int} the first wait before a retry without `retry-after`, doubled for each
+ *   further one
  * @field maxBytes {int} the largest reply read
- * @field maxToolInput {int} the largest tool input, in bytes of its JSON, the tool loop hands to a handler
+ * @field maxToolInput {int} the largest tool input, in bytes of its JSON, the tool loop hands to a
+ *   handler
  */
 export def struct Client {
     apiKey as string,
@@ -113,12 +120,17 @@ export def struct Client {
  * it cannot reach.
  *
  * @field kind {string} always "anthropic"
- * @field message {string} `anthropic: <request>: <why>`, with the status, type and request id when the server answered
+ * @field message {string} `anthropic: <request>: <why>`, with the status, type and request id when
+ *   the server answered
  * @field status {int} the HTTP status, such as 400, 429 or 529; 0 when no reply was read
- * @field type {string} Anthropic's `error.type`, such as `invalid_request_error`, `rate_limit_error` or `overloaded_error`; `""` without one
+ * @field type {string} Anthropic's `error.type`, such as `invalid_request_error`,
+ *   `rate_limit_error` or `overloaded_error`; `""` without one
  * @field requestId {string} the `request-id` header (or the body's `request_id`), `""` without one
- * @field retryAfterMs {int} how long the server asked to wait (`retry-after-ms`, else `retry-after` in seconds or as an HTTP date), in milliseconds, at most 1e12; 0 when it named no wait
- * @field limits {map of string to string} the reply's rate-limit headers (at most 32), names lower-cased, values cleaned: `anthropic-ratelimit-*`, `x-ratelimit-*`, `retry-after`, `retry-after-ms`; empty without a reply
+ * @field retryAfterMs {int} how long the server asked to wait (`retry-after-ms`, else `retry-after`
+ *   in seconds or as an HTTP date), in milliseconds, at most 1e12; 0 when it named no wait
+ * @field limits {map of string to string} the reply's rate-limit headers (at most 32), names
+ *   lower-cased, values cleaned: `anthropic-ratelimit-*`, `x-ratelimit-*`, `retry-after`,
+ *   `retry-after-ms`; empty without a reply
  */
 export def struct AnthropicError {
     kind as string,
@@ -224,6 +236,26 @@ func scrub(c as Client, s as string) {
 }
 
 /**
+ * A URL quoted for an error message, without what may be a secret: the
+ * user and password before the host, and the query.
+ *
+ * @param url {string} the URL
+ * @return {string} the URL in double quotes, those parts as `***`
+ */
+func shownUrl(url as string) {
+    def text as string init $url;
+    def at as int init strings.lastIndexOf($text, "@");
+    if ($at >= 0) {
+        $text = "***@" + $text[$at + 1..];
+    }
+    def query as int init strings.indexOf($text, "?");
+    if ($query >= 0) {
+        $text = $text[..$query] + "?***";
+    }
+    return shown($text);
+}
+
+/**
  * Refuse an int outside a range.
  *
  * @param value {int} the value
@@ -255,13 +287,15 @@ func checkId(id as string, what as string) {
  *
  * @param apiKey {string} the API key, such as `os.getEnv("ANTHROPIC_API_KEY")`
  * @return {Client} the client
- * @throws {AnthropicError} kind "anthropic" when the key is empty or not printable ASCII without spaces
+ * @throws {AnthropicError} kind "anthropic" when the key is empty or not printable ASCII without
+ *   spaces
  * @example
  *   def c as anthropic.Client init anthropic.client(os.getEnv("ANTHROPIC_API_KEY"));
  */
 export func client(apiKey as string) as Client {
     if (not regex.matches(KEY_FORM, $apiKey)) {
-        fail("an API key is 1 to 512 printable ASCII characters without spaces (is ANTHROPIC_API_KEY set?)");
+        fail("an API key is 1 to 512 printable ASCII characters without spaces (is " +
+            "ANTHROPIC_API_KEY set?)");
     }
     return Client{
         apiKey: $apiKey,
@@ -286,13 +320,16 @@ export func client(apiKey as string) as Client {
  */
 func checkUrlForm(baseUrl as string) {
     def m as regex.Match init regex.find(
-        '^(https?)://(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*)(:([0-9]{1,5}))?(/[A-Za-z0-9._~-]+)*$',
+        '^(https?)://(\[[0-9A-Fa-f:.]+\]|' +
+            '[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*)' +
+            '(:([0-9]{1,5}))?(/[A-Za-z0-9._~-]+)*$',
         $baseUrl);
     if ($m.start < 0 or regex.matches('/\.+(/|$)', $baseUrl) or
         ($m.groups[6] != "" and
         (convert.toInt($m.groups[6]) < 1 or convert.toInt($m.groups[6]) > 65535))) {
-        fail("a base URL is http(s)://host[:port][/path], port 1 to 65535, the path plain segments, got " +
-            shown($baseUrl));
+        fail("a base URL is http(s)://host[:port][/path], port 1 to 65535," +
+            " the path plain segments, got " +
+            shownUrl($baseUrl));
     }
     return $m;
 }
@@ -318,9 +355,11 @@ func checkUrl(c as Client) {
  * refused when a request is sent, unless `withPlainHttp`.
  *
  * @param c {Client} the client
- * @param baseUrl {string} the root, such as `https://llm-gateway.example.org/anthropic`; the deck appends `/v1/...`
+ * @param baseUrl {string} the root, such as `https://llm-gateway.example.org/anthropic`; the deck
+ *   appends `/v1/...`
  * @return {Client} the client
- * @throws {AnthropicError} kind "anthropic" when the URL is not an absolute http(s) URL without query or fragment
+ * @throws {AnthropicError} kind "anthropic" when the URL is not an absolute http(s) URL without
+ *   query or fragment
  */
 export func withBaseUrl(c as Client, baseUrl as string) as Client {
     def base as string init $baseUrl;
@@ -384,7 +423,8 @@ export func withApiVersion(c as Client, version as string) as Client {
  * @return {Client} the client
  * @throws {AnthropicError} kind "anthropic" when a name is not letters, digits and ._-
  * @example
- *   def reply as json.Value init anthropic.chat(anthropic.withBetas($c, [anthropic.BETA_FALLBACKS]), $req);
+ *   def reply as json.Value init anthropic.chat(
+ *       anthropic.withBetas($c, [anthropic.BETA_FALLBACKS]), $req);
  */
 export func withBetas(c as Client, betas as list of string) as Client {
     for (def b in $betas) {
@@ -551,6 +591,9 @@ func namedWait(r as http.BytesResponse) {
         if (regex.matches('^[0-9]{1,12}(\.[0-9]{1,6})?$', $v)) {
             return convert.toInt(math.ceil(convert.toFloat($v)));
         }
+        if (regex.matches('^[0-9]{13,}(\.[0-9]+)?$', $v)) {
+            return MAX_NAMED_WAIT_MS;
+        }
     }
     if (not maps.has($r.headers, "retry-after")) {
         return -1;
@@ -558,6 +601,9 @@ func namedWait(r as http.BytesResponse) {
     def v as string init strings.trim($r.headers["retry-after"]);
     if (regex.matches('^[0-9]{1,9}(\.[0-9]{1,6})?$', $v)) {
         return convert.toInt(math.ceil(convert.toFloat($v) * 1000.0));
+    }
+    if (regex.matches('^[0-9]{10,}(\.[0-9]+)?$', $v)) {
+        return MAX_NAMED_WAIT_MS;
     }
     if (regex.matches(
         '^[A-Za-z]{3}, [0-9]{2} [A-Za-z]{3} [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT$',
@@ -665,7 +711,8 @@ func exchange(c as Client, method as string, path as string, body as string, wha
  * Whether a header is one `AnthropicError.limits` keeps.
  *
  * @param low {string} the lower-cased name
- * @return {bool} true for `anthropic-ratelimit-*`, `x-ratelimit-*`, `retry-after` and `retry-after-ms`
+ * @return {bool} true for `anthropic-ratelimit-*`, `x-ratelimit-*`, `retry-after` and
+ *   `retry-after-ms`
  */
 func isLimitHeader(low as string) {
     return strings.startsWith($low, "anthropic-ratelimit-") or
@@ -737,11 +784,12 @@ func failStatus(c as Client, r as http.BytesResponse, what as string) {
 /**
  * A reply body as JSON.
  *
+ * @param c {Client} the client, whose key is hidden in the message
  * @param r {http.BytesResponse} the reply
  * @param what {string} the request, for messages
  * @return {json.Value} the body, JSON `null` when empty
  */
-func jsonBody(r as http.BytesResponse, what as string) {
+func jsonBody(c as Client, r as http.BytesResponse, what as string) {
     def text as string init "";
     try {
         $text = encoding.decode("utf-8", $r.body);
@@ -757,7 +805,7 @@ func jsonBody(r as http.BytesResponse, what as string) {
         if ($e.kind == "limit") {
             failLimit($what + ": the reply is too deeply nested or has too many values");
         }
-        fail($what + ": the reply is not JSON: " + shown($text));
+        fail($what + ": the reply is not JSON: " + shown(scrub($c, $text)));
     }
 }
 
@@ -772,7 +820,7 @@ func jsonBody(r as http.BytesResponse, what as string) {
  * @return {json.Value} the reply, JSON `null` when it has no body
  */
 func api(c as Client, method as string, path as string, body as string, what as string) {
-    return jsonBody(exchange($c, $method, $path, $body, $what), $what);
+    return jsonBody($c, exchange($c, $method, $path, $body, $what), $what);
 }
 
 /**
@@ -808,7 +856,11 @@ func intAt(v as json.Value, ptr as string) {
     if ($t != "int") {
         fail(shown($ptr) + " is a " + $t + ", not an integer");
     }
-    return json.asInt($v, $ptr);
+    try {
+        return json.asInt($v, $ptr);
+    } catch (e) {
+        fail(shown($ptr) + " is an integer past 64 bits");
+    }
 }
 
 /**
@@ -831,12 +883,15 @@ func mapReply(v as json.Value, what as string) {
  *
  * @param c {Client} the client
  * @param method {string} `GET`, `POST`, `PUT`, `PATCH` or `DELETE`
- * @param path {string} the path below the base URL, with an optional query, such as `/v1/models?limit=5`
+ * @param path {string} the path below the base URL, with an optional query, such as
+ *   `/v1/models?limit=5`
  * @param body {json.Value} the body, JSON `null` for none
  * @return {json.Value} the reply, JSON `null` when it has no body
- * @throws {AnthropicError} kind "anthropic" when the method or path is malformed, the status is not 2xx, or the request fails
+ * @throws {AnthropicError} kind "anthropic" when the method or path is malformed, the status is not
+ *   2xx, or the request fails
  * @example
- *   def page as json.Value init anthropic.call($c, "GET", "/v1/models?limit=5", json.decode("null"));
+ *   def page as json.Value init anthropic.call($c, "GET", "/v1/models?limit=5",
+ *       json.decode("null"));
  */
 export func call(c as Client, method as string, path as string, body as json.Value) as json.Value {
     if (not lists.contains(["GET", "POST", "PUT", "PATCH", "DELETE"], $method)) {
@@ -863,9 +918,11 @@ export func call(c as Client, method as string, path as string, body as json.Val
  * Every model the key may use, newest first, read page by page.
  *
  * @param c {Client} the client
- * @return {list of json.Value} the model objects: `id`, `display_name`, `max_input_tokens`, `max_tokens`, `capabilities`, `lifecycle`, ...
+ * @return {list of json.Value} the model objects: `id`, `display_name`, `max_input_tokens`,
+ *   `max_tokens`, `capabilities`, `lifecycle`, ...
  * @throws {AnthropicError} kind "anthropic" when the status is not 2xx or the request fails
- * @throws {Error} kind "limit" after 100 pages of 1000, or when the pages together are over the client's `maxBytes`
+ * @throws {Error} kind "limit" after 100 pages of 1000, or when the pages together are over the
+ *   client's `maxBytes`
  * @example
  *   for (def m in anthropic.models($c)) {
  *       io.printf("%s\n", json.asString($m, "/id"));
@@ -885,7 +942,7 @@ export func models(c as Client) as list of json.Value {
         if ($read > $c.maxBytes) {
             failLimit(io.sprintf("models: the pages are over %d bytes in all", $c.maxBytes));
         }
-        def v as json.Value init mapReply(jsonBody($r, "models"), "models");
+        def v as json.Value init mapReply(jsonBody($c, $r, "models"), "models");
         if (json.typeOf($v, "/data") != "list") {
             fail("models: the reply has no data list");
         }
@@ -908,7 +965,8 @@ export func models(c as Client) as list of json.Value {
  * @param c {Client} the client
  * @param id {string} the model id, such as `claude-opus-5-5`
  * @return {json.Value} the model object
- * @throws {AnthropicError} kind "anthropic" with status 404 for an unknown model, or when the request fails
+ * @throws {AnthropicError} kind "anthropic" with status 404 for an unknown model, or when the
+ *   request fails
  * @example
  *   def m as json.Value init anthropic.model($c, "claude-opus-5-5");
  *   io.printf("%d\n", json.asInt($m, "/max_input_tokens"));

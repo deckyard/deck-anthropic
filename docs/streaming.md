@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Streaming
 
 A streamed reply arrives as it is generated: the text can be shown while
@@ -47,6 +44,11 @@ pieces into objects, citations, `stop_reason` and the final `usage`. So
 `text`, `toolCalls`, `usage` and `addReply` take it. `closeStream` ends a
 stream early; from another task it ends a `next` waiting there with kind
 `"closed"`.
+
+A reply that stops at a token limit (`stopReason` is `max_tokens` or
+`model_context_window_exceeded`) may end inside a tool's input. `streamReply`
+then returns what came before and leaves that tool call out, so it cannot be run
+with half its input; the cut text is the last item of the stream's `pieces`.
 
 ## What is sent and when it fails
 

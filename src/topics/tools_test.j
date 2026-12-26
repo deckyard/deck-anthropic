@@ -6,16 +6,37 @@
 # anthropic_test.j via include.
 
 # turn 1: thinking, text and two parallel tool calls
-def const TURN1 as string init '{"id":"msg_01T1","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"thinking","thinking":"","signature":"sig-turn-1"},{"type":"text","text":"Let me check both cities."},{"type":"tool_use","id":"toolu_01Paris","name":"get_weather","input":{"city":"Paris"},"caller":{"type":"direct"}},{"type":"tool_use","id":"toolu_01Oslo","name":"get_weather","input":{"city":"Oslo"},"caller":{"type":"direct"}}],"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":400,"output_tokens":80,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"output_tokens_details":{"thinking_tokens":40}}}';
+def const TURN1 as string init '{"id":"msg_01T1","type":"message","role":"assistant",' +
+    '"model":"claude-opus-5-5","content":[{"type":"thinking","thinking":"",' +
+    '"signature":"sig-turn-1"},{"type":"text","text":"Let me check both cities."},' +
+    '{"type":"tool_use","id":"toolu_01Paris","name":"get_weather","input":{"city":"Paris"},' +
+    '"caller":{"type":"direct"}},{"type":"tool_use","id":"toolu_01Oslo","name":"get_weather",' +
+    '"input":{"city":"Oslo"},"caller":{"type":"direct"}}],"stop_reason":"tool_use",' +
+    '"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":400,"output_tokens":80,' +
+    '"cache_read_input_tokens":0,"cache_creation_input_tokens":0,' +
+    '"output_tokens_details":{"thinking_tokens":40}}}';
 
 # turn 2: a redacted thinking block and a call to a tool that fails
-def const TURN2 as string init '{"id":"msg_01T2","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"redacted_thinking","data":"EmwKAhgBEgy3va3pzix/LafPsn4aDFIT"},{"type":"tool_use","id":"toolu_01Conv","name":"convert","input":{"celsius":18.5}}],"stop_reason":"tool_use","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":520,"output_tokens":30,"cache_read_input_tokens":400,"cache_creation_input_tokens":0}}';
+def const TURN2 as string init '{"id":"msg_01T2","type":"message","role":"assistant",' +
+    '"model":"claude-opus-5-5","content":[{"type":"redacted_thinking",' +
+    '"data":"EmwKAhgBEgy3va3pzix/LafPsn4aDFIT"},{"type":"tool_use","id":"toolu_01Conv",' +
+    '"name":"convert","input":{"celsius":18.5}}],"stop_reason":"tool_use","stop_sequence":null,' +
+    '"stop_details":null,"usage":{"input_tokens":520,"output_tokens":30,' +
+    '"cache_read_input_tokens":400,"cache_creation_input_tokens":0}}';
 
 # turn 3: a long server-tool turn paused
-def const TURN3 as string init '{"id":"msg_01T3","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"server_tool_use","id":"srvtoolu_01Search","name":"web_search","input":{"query":"Oslo weather"}}],"stop_reason":"pause_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":10,"output_tokens":5}}';
+def const TURN3 as string init '{"id":"msg_01T3","type":"message","role":"assistant",' +
+    '"model":"claude-opus-5-5","content":[{"type":"server_tool_use","id":"srvtoolu_01Search",' +
+    '"name":"web_search","input":{"query":"Oslo weather"}}],"stop_reason":"pause_turn",' +
+    '"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":10,"output_tokens":5}}';
 
 # turn 4: the answer
-def const TURN4 as string init '{"id":"msg_01T4","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"thinking","thinking":"Both known.","signature":"sig-turn-4"},{"type":"text","text":"Paris 18, Oslo 4."}],"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":600,"output_tokens":20,"cache_read_input_tokens":500,"cache_creation_input_tokens":0}}';
+def const TURN4 as string init '{"id":"msg_01T4","type":"message","role":"assistant",' +
+    '"model":"claude-opus-5-5","content":[{"type":"thinking","thinking":"Both known.",' +
+    '"signature":"sig-turn-4"},{"type":"text","text":"Paris 18, Oslo 4."}],' +
+    '"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,' +
+    '"usage":{"input_tokens":600,"output_tokens":20,"cache_read_input_tokens":500,' +
+    '"cache_creation_input_tokens":0}}';
 
 # what the test handler knows: context a handler reads instead of a closure
 def const WEATHER as map of string to string init {"Paris": "18 C, sunny", "Oslo": "4 C, rain"};
@@ -51,14 +72,17 @@ func weatherTool() {
     return withStrict(tool(
         "get_weather",
         "The current weather in a city.",
-        json.decode('{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false}')));
+        json.decode('{"type":"object","properties":{"city":{"type":"string"}},' +
+            '"required":["city"],"additionalProperties":false}')));
 }
 
 func testToolBuilders() {
     testing.assertEqual(
         json.encode(weatherTool()),
-        '{"name":"get_weather","description":"The current weather in a city.","input_schema":{"type":"object",' +
-            '"properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false},"strict":true}');
+        '{"name":"get_weather","description":"The current weather in a city.",' +
+            '"input_schema":{"type":"object",' +
+            '"properties":{"city":{"type":"string"}},"required":["city"],' +
+            '"additionalProperties":false},"strict":true}');
     def req as json.Value init addTool(
         withMaxTokens(newRequest(DEFAULT_MODEL), 100),
         weatherTool());
@@ -77,7 +101,8 @@ func testToolBuilders() {
         '{"type":"tool_result","tool_use_id":"toolu_01A","content":"down","is_error":true}');
     testing.assertEqual(
         json.encode(resultOf("toolu_01A", toolError(""))),
-        '{"type":"tool_result","tool_use_id":"toolu_01A","content":"the tool failed","is_error":true}');
+        '{"type":"tool_result","tool_use_id":"toolu_01A","content":"the tool failed",' +
+            '"is_error":true}');
     testing.assertEqual(
         json.encode(resultOf("toolu_01A", json.decode('{"n":1}'))),
         '{"type":"tool_result","tool_use_id":"toolu_01A","content":"{\"n\":1}"}');
@@ -161,7 +186,8 @@ func testRunToolsOverSeveralTurns() {
     testing.assertEqual(json.asString($second, "/messages/1/content/0/signature"), "sig-turn-1");
     testing.assertEqual(
         json.encode(json.get($second, "/messages/2")),
-        '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01Paris","content":"18 C, sunny"},' +
+        '{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01Paris",' +
+            '"content":"18 C, sunny"},' +
             '{"type":"tool_result","tool_use_id":"toolu_01Oslo","content":"4 C, rain"}]}');
     testing.assertEqual(json.get($second, "/tools"), json.get($req, "/tools"));
     testing.assertEqual(json.get($second, "/thinking"), json.get($req, "/thinking"));
@@ -172,7 +198,8 @@ func testRunToolsOverSeveralTurns() {
         json.get(json.decode(TURN2), "/content"));
     testing.assertEqual(
         json.encode(json.get($third, "/messages/4/content/0")),
-        '{"type":"tool_result","tool_use_id":"toolu_01Conv","content":"convert is offline","is_error":true}');
+        '{"type":"tool_result","tool_use_id":"toolu_01Conv","content":"convert is offline",' +
+            '"is_error":true}');
     # request 4: the paused turn sent back as it was, no user turn after it
     def fourth as json.Value init seenBody($seen[3]);
     testing.assertEqual(json.length($fourth, "/messages"), 6);
@@ -236,7 +263,8 @@ func testRunToolsEndsAtARefusalAndAnAnswer() {
 }
 
 func testRunToolsRefusesToolUseWithoutACall() {
-    def bad as string init '{"id":"m","type":"message","role":"assistant","content":[{"type":"text","text":"x"}],"stop_reason":"tool_use"}';
+    def bad as string init '{"id":"m","type":"message","role":"assistant",' +
+        '"content":[{"type":"text","text":"x"}],"stop_reason":"tool_use"}';
     def f as Fake init startFake([answer(200, $bad)]);
     try {
         runTools(
@@ -292,7 +320,8 @@ func testRunToolsWithPassesTheContext() {
 
 func testAThrowingHandlerEndsTheLoop() {
     def crash as string init '{"id":"m","type":"message","role":"assistant","content":[' +
-        '{"type":"tool_use","id":"toolu_01Crash","name":"crash","input":{}}],"stop_reason":"tool_use",' +
+        '{"type":"tool_use","id":"toolu_01Crash","name":"crash","input":{}}],' +
+        '"stop_reason":"tool_use",' +
         '"usage":{"input_tokens":1,"output_tokens":1}}';
     def f as Fake init startFake([answer(200, $crash), answer(200, HELLO)]);
     def req as json.Value init addUserText(newRequest(DEFAULT_MODEL), "x");
@@ -323,7 +352,8 @@ func testAToolInputOverTheCapIsAnErrorResult() {
     def seen as list of string init stopFake($f);
     testing.assertEqual(
         json.encode(json.get(seenBody($seen[1]), "/messages/2/content")),
-        '[{"type":"tool_result","tool_use_id":"toolu_big","content":"{\"error\":\"the input is over 1024 bytes; ' +
+        '[{"type":"tool_result","tool_use_id":"toolu_big",' +
+            '"content":"{\"error\":\"the input is over 1024 bytes; ' +
             'call the tool again with a smaller input\"}","is_error":true},' +
             '{"type":"tool_result","tool_use_id":"toolu_ok","content":"4 C, rain"}]');
     for (def bad in [1023, 1073741825]) {

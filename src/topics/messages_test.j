@@ -6,13 +6,27 @@
 # anthropic_test.j via include.
 
 # a reply with summarized thinking, in the shape of the API reference
-def const THOUGHTFUL as string init '{"id":"msg_01ThinkA","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"thinking","thinking":"The user wants three moons.","signature":"EqQBCkYIBxgCKkBsig-AAA"},{"type":"text","text":"Io, Europa","citations":null},{"type":"text","text":" and Ganymede.","citations":null}],"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":30,"output_tokens":120,"cache_creation_input_tokens":0,"cache_read_input_tokens":1800,"output_tokens_details":{"thinking_tokens":90}}}';
+def const THOUGHTFUL as string init '{"id":"msg_01ThinkA","type":"message","role":"assistant",' +
+    '"model":"claude-opus-5-5","content":[{"type":"thinking",' +
+    '"thinking":"The user wants three moons.","signature":"EqQBCkYIBxgCKkBsig-AAA"},' +
+    '{"type":"text","text":"Io, Europa","citations":null},{"type":"text","text":" and Ganymede.",' +
+    '"citations":null}],"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,' +
+    '"usage":{"input_tokens":30,"output_tokens":120,"cache_creation_input_tokens":0,' +
+    '"cache_read_input_tokens":1800,"output_tokens_details":{"thinking_tokens":90}}}';
 
 # a refusal: HTTP 200, stop_reason refusal with stop_details
-def const REFUSED as string init '{"id":"msg_01Refused","type":"message","role":"assistant","model":"claude-opus-5-5","content":[],"stop_reason":"refusal","stop_sequence":null,"stop_details":{"type":"refusal","category":"cyber","explanation":"The request could enable cyber harm."},"usage":{"input_tokens":25,"output_tokens":3}}';
+def const REFUSED as string init '{"id":"msg_01Refused","type":"message","role":"assistant",' +
+    '"model":"claude-opus-5-5","content":[],"stop_reason":"refusal","stop_sequence":null,' +
+    '"stop_details":{"type":"refusal","category":"cyber",' +
+    '"explanation":"The request could enable cyber harm."},"usage":{"input_tokens":25,' +
+    '"output_tokens":3}}';
 
 # a structured-output reply: the JSON is the text
-def const STRUCTURED as string init '{"id":"msg_01Struct","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"{\"name\":\"John Smith\",\"email\":\"john@example.com\",\"plan_interest\":\"Enterprise\",\"demo_requested\":true}"}],"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"usage":{"input_tokens":120,"output_tokens":40}}';
+def const STRUCTURED as string init '{"id":"msg_01Struct","type":"message","role":"assistant",' +
+    '"model":"claude-opus-5-5","content":[{"type":"text","text":"{\"name\":\"John Smith\",' +
+    '\"email\":\"john@example.com\",\"plan_interest\":\"Enterprise\",\"demo_requested\":true}"}],' +
+    '"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,' +
+    '"usage":{"input_tokens":120,"output_tokens":40}}';
 
 func testRequestBuilders() {
     testing.assertEqual(
@@ -30,9 +44,12 @@ func testRequestBuilders() {
     $req = withFallbacks($req);
     testing.assertEqual(
         json.encode($req),
-        '{"model":"claude-opus-5-5","max_tokens":1024,"messages":[{"role":"user","content":"Say {hi}"}],"system":"Be brief.",' +
-            '"thinking":{"type":"adaptive","display":"summarized"},"output_config":{"effort":"high","format":{"type":"json_schema",' +
-            '"schema":{"type":"object","properties":{},"additionalProperties":false}}},"fallbacks":"default"}');
+        '{"model":"claude-opus-5-5","max_tokens":1024,"messages":[{"role":"user",' +
+            '"content":"Say {hi}"}],"system":"Be brief.",' +
+            '"thinking":{"type":"adaptive","display":"summarized"},' +
+            '"output_config":{"effort":"high","format":{"type":"json_schema",' +
+            '"schema":{"type":"object","properties":{},"additionalProperties":false}}},' +
+            '"fallbacks":"default"}');
     testing.assertEqual(
         json.encode(withThinking(withMaxTokens(newRequest("claude-opus-5-5"), 0), "")),
         '{"model":"claude-opus-5-5","max_tokens":0,"messages":[],"thinking":{"type":"adaptive"}}');
@@ -42,11 +59,13 @@ func testContentBlocks() {
     def png as bytes init encoding.encode("utf-8", "PNGDATA");
     testing.assertEqual(
         json.encode(imageBlock("image/png", $png)),
-        '{"type":"image","source":{"type":"base64","media_type":"image/png","data":"UE5HREFUQQ=="}}');
+        '{"type":"image","source":{"type":"base64","media_type":"image/png",' +
+            '"data":"UE5HREFUQQ=="}}');
     def pdf as bytes init encoding.encode("utf-8", "%PDF-1.7");
     testing.assertEqual(
         json.encode(pdfBlock($pdf)),
-        '{"type":"document","source":{"type":"base64","media_type":"application/pdf","data":"JVBERi0xLjc="}}');
+        '{"type":"document","source":{"type":"base64","media_type":"application/pdf",' +
+            '"data":"JVBERi0xLjc="}}');
     testing.assertEqual(
         json.encode(withCacheControl(textBlock("manual"), "")),
         '{"type":"text","text":"manual","cache_control":{"type":"ephemeral"}}');
@@ -267,7 +286,8 @@ func testCountTokens() {
     testing.assertEqual(seenLine($seen[0]), "POST /v1/messages/count_tokens");
     testing.assertEqual(
         json.encode(seenBody($seen[0])),
-        '{"model":"claude-opus-5-5","messages":[{"role":"user","content":"Hello, world"}],"thinking":{"type":"adaptive"}}');
+        '{"model":"claude-opus-5-5","messages":[{"role":"user","content":"Hello, world"}],' +
+            '"thinking":{"type":"adaptive"}}');
 }
 
 func testCountTokensDropsSamplingAndThreadFields() {
@@ -284,4 +304,36 @@ func testCountTokensDropsSamplingAndThreadFields() {
     testing.assertEqual(
         json.encode(seenBody($seen[0])),
         '{"model":"claude-opus-5-5","messages":[{"role":"user","content":"Hi"}]}');
+}
+
+func testCountsPast64Bits() {
+    def big as string init "99999999999999999999999";
+    def f as Fake init startFake([answer(200, '{"input_tokens":' + $big + '}')]);
+    try {
+        countTokens(fakeClient($f), addUserText(newRequest(DEFAULT_MODEL), "x"));
+        missed("a count past 64 bits");
+    } catch (e) {
+        testing.assertEqual($e.kind, "anthropic");
+    }
+    stopFake($f);
+    try {
+        usage(json.decode('{"usage":{"input_tokens":' + $big + '}}'));
+        missed("a usage past 64 bits");
+    } catch (e) {
+        testing.assertEqual($e.kind, "anthropic");
+    }
+}
+
+func testABinaryFileIsNoPdf() {
+    def png as bytes;
+    for (def b in [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]) {
+        $png[] = $b;
+    }
+    try {
+        pdfBlock($png);
+        missed("a PNG as a PDF");
+    } catch (e) {
+        testing.assertEqual($e.kind, "anthropic");
+        testing.assertContains($e.message, "a PDF starts with %PDF-");
+    }
 }

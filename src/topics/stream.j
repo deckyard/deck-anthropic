@@ -22,7 +22,8 @@ def const MAX_STREAM_BLOCKS as int init 4096;
  * @field requestId {string} the `request-id` header of the reply, `""` without one
  * @field started {bool} whether `message_start` has arrived
  * @field message {json.Value} the message as it has arrived, without its content
- * @field blocks {list of json.Value} the content blocks as they started, with signatures and citations added
+ * @field blocks {list of json.Value} the content blocks as they started, with signatures and
+ *   citations added
  * @field pieces {list of string} each block's streamed text, thinking or partial tool input so far
  * @field reply {json.Value} the whole reply, once `done`
  * @field done {bool} whether the reply has ended
@@ -44,9 +45,13 @@ export def struct Stream {
  * One event of a streamed reply, as the API sent it, with the pieces of
  * text read out.
  *
- * @field type {string} the event: `message_start`, `content_block_start`, `content_block_delta`, `content_block_stop`, `message_delta`, `message_stop`, `ping`, or one this deck does not know yet; `""` when read past the end
+ * @field type {string} the event: `message_start`, `content_block_start`, `content_block_delta`,
+ *   `content_block_stop`, `message_delta`, `message_stop`, `ping`, or one this deck does not know
+ *   yet; `""` when read past the end
  * @field index {int} the content block of a `content_block_*` event, -1 for the others
- * @field delta {string} a `content_block_delta`'s type: `text_delta`, `thinking_delta`, `input_json_delta`, `signature_delta`, `citations_delta`, ...; `""` for other events
+ * @field delta {string} a `content_block_delta`'s type: `text_delta`, `thinking_delta`,
+ *   `input_json_delta`, `signature_delta`, `citations_delta`, `compaction_delta`, ...; `""` for
+ *   other events
  * @field text {string} the answer text a `text_delta` added, `""` otherwise
  * @field thinking {string} the thinking a `thinking_delta` added, `""` otherwise
  * @field data {json.Value} the event's whole data (JSON `null` when read past the end)
@@ -71,7 +76,8 @@ export def struct StreamEvent {
  *
  * @field events {sse.Stream} the stream when `ok`
  * @field ok {bool} whether the stream is open
- * @field response {http.BytesResponse} a refused reply's status, headers and body; status 0 for a network failure
+ * @field response {http.BytesResponse} a refused reply's status, headers and body; status 0 for a
+ *   network failure
  * @field failed {bool} whether the request was not sent (`netError`)
  * @field netError {net.NetError} that failure, with `sent` false
  */
@@ -95,8 +101,10 @@ def struct Opening {
  * @param c {Client} the client
  * @param req {json.Value} the request, from `newRequest` or written by hand; `stream` is set here
  * @return {Stream} the stream
- * @throws {AnthropicError} kind "anthropic" when the request is malformed, the status is not 200 (after the retries), the answer is not an event stream, or the request fails
- * @throws {Error} kind "timeout" when the reply does not begin in time, "limit" for an error body over the cap, "net" (a `net.NetError`) for a network failure, "cancelled" for a cancelled task
+ * @throws {AnthropicError} kind "anthropic" when the request is malformed, the status is not 200
+ *   (after the retries), the answer is not an event stream, or the request fails
+ * @throws {Error} kind "timeout" when the reply does not begin in time, "limit" for an error body
+ *   over the cap, "net" (a `net.NetError`) for a network failure, "cancelled" for a cancelled task
  * @example
  *   def s as anthropic.Stream init anthropic.openStream($c, $req);
  */
@@ -268,8 +276,12 @@ func openOnce(
  *
  * @param s {Stream} the stream, from `openStream` or the last event
  * @return {StreamEvent} the event and the stream to go on with
- * @throws {AnthropicError} kind "anthropic" for an `error` event (such as `overloaded_error`: `status` 200 and its `type`) or a malformed event
- * @throws {Error} kind "closed" when the stream ends before `message_stop` or the server closes it; "limit" for an event over 16 MiB, the whole stream over the client's `maxBytes`, or more than 4096 content blocks; "timeout" when no byte comes within the client's `timeoutMs`; "net" and "cancelled" unchanged
+ * @throws {AnthropicError} kind "anthropic" for an `error` event (such as `overloaded_error`:
+ *   `status` 200 and its `type`) or a malformed event
+ * @throws {Error} kind "closed" when the stream ends before `message_stop` or the server closes it;
+ *   "limit" for an event over 16 MiB, the whole stream over the client's `maxBytes`, or more than
+ *   4096 content blocks; "timeout" when no byte comes within the client's `timeoutMs`; "net" and
+ *   "cancelled" unchanged
  * @example
  *   while (true) {
  *       def ev as anthropic.StreamEvent init anthropic.next($s);
@@ -354,7 +366,7 @@ func takeIn(s as Stream, e as sse.Event) as StreamEvent {
         if ($bad.kind == "limit") {
             failLimit($st.what + ": an event is too deeply nested or has too many values");
         }
-        fail($st.what + ": an event is not JSON: " + shown($e.data));
+        fail($st.what + ": an event is not JSON: " + shown(scrub($st.client, $e.data)));
     }
     if (json.typeOf($v) != "map") {
         fail($st.what + ": an event's data is a " + json.typeOf($v) + ", not an object");
@@ -483,6 +495,16 @@ func takeDelta(e as StreamEvent, v as json.Value) as StreamEvent {
                 "/citations",
                 json.get($v, "/delta/citation"));
         }
+        when "compaction_delta" {
+            checkDelta($ev.stream, $kind == "compaction", $ev.delta, $kind);
+            # one delta holds the whole summary, or null when there is none
+            for (def field in ["/content", "/encrypted_content"]) {
+                if (json.has($v, "/delta" + $field)) {
+                    $block = json.set($block, $field, json.get($v, "/delta" + $field));
+                }
+            }
+            $ev.stream.blocks[$i] = $block;
+        }
     }
     return $ev;
 }
@@ -512,7 +534,7 @@ func blockIndex(s as Stream, v as json.Value) as int {
     if (json.typeOf($v, "/index") != "int") {
         fail($s.what + ": a " + shown(textAt($v, "/type")) + " event has no index");
     }
-    return json.asInt($v, "/index");
+    return intAt($v, "/index");
 }
 
 /**
@@ -548,7 +570,9 @@ func mergedInto(into as json.Value, from as json.Value) as json.Value {
 
 /**
  * The whole reply of a stream at `message_stop`: each block with its
- * streamed text, thinking or tool input put into it.
+ * streamed text, thinking or tool input put into it. A tool call that the
+ * token limit cut inside its input is left out: with a partial or empty input
+ * a program might run it.
  *
  * @param s {Stream} the stream
  * @return {json.Value} the reply, as `chat` returns it
@@ -558,6 +582,9 @@ func finished(s as Stream) as json.Value {
     for (def i in 0..len($s.blocks)) {
         def b as json.Value init $s.blocks[$i];
         def piece as string init $s.pieces[$i];
+        if ($i == len($s.blocks) - 1 and cutShort($s, $piece)) {
+            continue;
+        }
         match (blockType($b)) {
             when "text" { $b = json.set($b, "/text", textAt($b, "/text") + $piece); }
             when "thinking" { $b = json.set($b, "/thinking", textAt($b, "/thinking") + $piece); }
@@ -570,6 +597,30 @@ func finished(s as Stream) as json.Value {
         $content[] = $b;
     }
     return json.set($s.message, "/content", json.list($content));
+}
+
+/**
+ * Whether the reply was cut at a token limit inside this last block's tool input.
+ *
+ * @param s {Stream} the stream
+ * @param piece {string} the block's streamed text
+ * @return {bool} true when it is a tool input that does not end
+ */
+func cutShort(s as Stream, piece as string) as bool {
+    def why as string init textAt($s.message, "/stop_reason");
+    if ($piece == "" or ($why != "max_tokens" and $why != "model_context_window_exceeded")) {
+        return false;
+    }
+    def type as string init blockType($s.blocks[len($s.blocks) - 1]);
+    if ($type == "text" or $type == "thinking") {
+        return false;
+    }
+    try {
+        json.decode($piece);
+    } catch (e) {
+        return $e.kind == "json";
+    }
+    return false;
 }
 
 /**
@@ -658,7 +709,8 @@ export func closeStream(s as Stream) as null {
  * The whole reply of a stream read to its end, as `chat` would have
  * returned it: thinking blocks with their signatures, tool inputs as
  * objects, `stop_reason` and the final `usage`. `text`, `toolCalls`,
- * `usage` and `addReply` take it.
+ * `usage` and `addReply` take it. When the reply stopped at a token limit
+ * (`stopReason` `max_tokens`) inside a tool's input, that tool call is left out.
  *
  * @param s {Stream} the stream, after the event that is `done`
  * @return {json.Value} the reply

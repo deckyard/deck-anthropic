@@ -46,12 +46,16 @@ def const NOT_COUNTED as list of string init [
  * thinking inside `output_tokens`, so `totalTokens` is `inputTokens +
  * outputTokens`.
  *
- * @field inputTokens {int} every input token: `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`
+ * @field inputTokens {int} every input token: `input_tokens + cache_read_input_tokens +
+ *   cache_creation_input_tokens`
  * @field outputTokens {int} output tokens, thinking included (`output_tokens`)
  * @field totalTokens {int} `inputTokens + outputTokens`
- * @field cachedTokens {int} the part of `inputTokens` read from the prompt cache (`cache_read_input_tokens`)
- * @field reasoningTokens {int} the part of `outputTokens` spent thinking (`output_tokens_details.thinking_tokens`)
- * @field cacheCreationInputTokens {int} the part of `inputTokens` written to the prompt cache (`cache_creation_input_tokens`)
+ * @field cachedTokens {int} the part of `inputTokens` read from the prompt cache
+ *   (`cache_read_input_tokens`)
+ * @field reasoningTokens {int} the part of `outputTokens` spent thinking
+ *   (`output_tokens_details.thinking_tokens`)
+ * @field cacheCreationInputTokens {int} the part of `inputTokens` written to the prompt cache
+ *   (`cache_creation_input_tokens`)
  */
 export def struct Usage {
     inputTokens as int,
@@ -184,7 +188,8 @@ export func withSystem(req as json.Value, text as string) as json.Value {
  * @param blocks {list of json.Value} text blocks, such as `textBlock(...)`
  * @return {json.Value} the request
  * @example
- *   $req = anthropic.withSystemBlocks($req, [anthropic.withCacheControl(anthropic.textBlock($manual), "")]);
+ *   $req = anthropic.withSystemBlocks($req,
+ *       [anthropic.withCacheControl(anthropic.textBlock($manual), "")]);
  */
 export func withSystemBlocks(req as json.Value, blocks as list of json.Value) as json.Value {
     checkMap($req, "the request");
@@ -242,7 +247,8 @@ export func addUserText(req as json.Value, text as string) as json.Value {
  * @param blocks {list of json.Value} the blocks, such as `imageBlock(...)` and `textBlock(...)`
  * @return {json.Value} the request
  * @example
- *   $req = anthropic.addUser($req, [anthropic.pdfBlock($pdf), anthropic.textBlock("Summarise it.")]);
+ *   $req = anthropic.addUser($req,
+ *       [anthropic.pdfBlock($pdf), anthropic.textBlock("Summarise it.")]);
  */
 export func addUser(req as json.Value, blocks as list of json.Value) as json.Value {
     return addTurn($req, turnOf("user", json.list($blocks)));
@@ -324,7 +330,8 @@ func base64Block(type as string, mediaType as string, data as bytes) {
  */
 export func imageBlock(mediaType as string, data as bytes) as json.Value {
     if (not lists.contains(["image/jpeg", "image/png", "image/gif", "image/webp"], $mediaType)) {
-        fail("an image is image/jpeg, image/png, image/gif or image/webp, got " + shown($mediaType));
+        fail("an image is image/jpeg, image/png, image/gif or image/webp, got " +
+            shown($mediaType));
     }
     return base64Block("image", $mediaType, $data);
 }
@@ -334,11 +341,12 @@ export func imageBlock(mediaType as string, data as bytes) as json.Value {
  * that asks about it, in a user turn.
  *
  * @param data {bytes} the PDF
- * @return {json.Value} `{"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data"}}`
+ * @return {json.Value} `{"type": "document", "source": {"type": "base64", "media_type":
+ *   "application/pdf", "data"}}`
  * @throws {AnthropicError} kind "anthropic" when the data does not start with `%PDF-`
  */
 export func pdfBlock(data as bytes) as json.Value {
-    if (len($data) < 5 or encoding.decode("utf-8", $data[..5]) != "%PDF-") {
+    if (len($data) < 5 or $data[..5] != encoding.encode("utf-8", "%PDF-")) {
         fail("a PDF starts with %PDF-");
     }
     return base64Block("document", "application/pdf", $data);
@@ -372,7 +380,9 @@ export func withCacheControl(v as json.Value, ttl as string) as json.Value {
  * to choose the display. Depth is `withEffort`.
  *
  * @param req {json.Value} the request
- * @param display {string} `""` to leave it to the model (`omitted` on current models: the thinking text is empty), `summarized`, `omitted`, or `updates` (progress notes between tool calls; beta `thinking-display-updates-2026-08-18`)
+ * @param display {string} `""` to leave it to the model (`omitted` on current models: the thinking
+ *   text is empty), `summarized`, `omitted`, or `updates` (progress notes between tool calls; beta
+ *   `thinking-display-updates-2026-08-18`)
  * @return {json.Value} the request with `"thinking": {"type": "adaptive"[, "display"]}`
  * @throws {AnthropicError} kind "anthropic" for another display
  */
@@ -412,8 +422,10 @@ export func withEffort(req as json.Value, effort as string) as json.Value {
  * reply's text: `json.decode(text(reply))`.
  *
  * @param req {json.Value} the request
- * @param schema {json.Value} a JSON Schema object; every object in it needs `"additionalProperties": false`
- * @return {json.Value} the request with `"output_config": {"format": {"type": "json_schema", "schema"}}`
+ * @param schema {json.Value} a JSON Schema object; every object in it needs
+ *   `"additionalProperties": false`
+ * @return {json.Value} the request with `"output_config": {"format": {"type": "json_schema",
+ *   "schema"}}`
  * @throws {AnthropicError} kind "anthropic" when the schema is not an object
  */
 export func withFormat(req as json.Value, schema as json.Value) as json.Value {
@@ -447,9 +459,13 @@ export func withFallbacks(req as json.Value) as json.Value {
  *
  * @param c {Client} the client
  * @param req {json.Value} the request, from `newRequest` or written by hand
- * @return {json.Value} the reply: `id`, `model`, `content` (blocks), `stop_reason`, `stop_details`, `usage`, ...
- * @throws {AnthropicError} kind "anthropic" when the request is malformed, the status is not 2xx (after the retries), or the reply is not a message
- * @throws {Error} kind "limit" for a reply over the cap, "timeout" for a deadline that passed, "closed" for a connection the server closed after part of its answer, "net" (a `net.NetError`) for a network failure
+ * @return {json.Value} the reply: `id`, `model`, `content` (blocks), `stop_reason`, `stop_details`,
+ *   `usage`, ...
+ * @throws {AnthropicError} kind "anthropic" when the request is malformed, the status is not 2xx
+ *   (after the retries), or the reply is not a message
+ * @throws {Error} kind "limit" for a reply over the cap, "timeout" for a deadline that passed,
+ *   "closed" for a connection the server closed after part of its answer, "net" (a `net.NetError`)
+ *   for a network failure
  * @example
  *   def reply as json.Value init anthropic.chat($c, $req);
  *   io.printf("%s\n", anthropic.text($reply));
@@ -477,7 +493,8 @@ export func chat(c as Client, req as json.Value) as json.Value {
  * @param c {Client} the client
  * @param req {json.Value} the request
  * @return {int} the input tokens: messages, system prompt and tools
- * @throws {AnthropicError} kind "anthropic" when the request is malformed, the status is not 2xx, or the reply has no count
+ * @throws {AnthropicError} kind "anthropic" when the request is malformed, the status is not 2xx,
+ *   or the reply has no count
  * @example
  *   io.printf("%d tokens\n", anthropic.countTokens($c, $req));
  */
@@ -498,7 +515,7 @@ export func countTokens(c as Client, req as json.Value) as int {
     if (json.typeOf($v, "/input_tokens") != "int") {
         fail("count_tokens: the reply has no input_tokens");
     }
-    return json.asInt($v, "/input_tokens");
+    return intAt($v, "/input_tokens");
 }
 
 /**
@@ -551,7 +568,8 @@ export func text(reply as json.Value) as string {
  *
  * @param reply {json.Value} the reply
  * @return {list of ToolCall} the calls; empty when there are none
- * @throws {AnthropicError} kind "anthropic" when the reply has no content list, or a `tool_use` block has no string `id` and `name` or an `input` that is not an object
+ * @throws {AnthropicError} kind "anthropic" when the reply has no content list, or a `tool_use`
+ *   block has no string `id` and `name` or an `input` that is not an object
  * @example
  *   for (def call in anthropic.toolCalls($reply)) {
  *       io.printf("%s %s %v\n", $call.id, $call.name, $call.input);
@@ -588,7 +606,8 @@ export func toolCalls(reply as json.Value) as list of ToolCall {
  * Why the model stopped.
  *
  * @param reply {json.Value} the reply
- * @return {string} `end_turn`, `max_tokens`, `stop_sequence`, `tool_use`, `pause_turn`, `refusal`, `model_context_window_exceeded`, or `compaction` (beta)
+ * @return {string} `end_turn`, `max_tokens`, `stop_sequence`, `tool_use`, `pause_turn`, `refusal`,
+ *   `model_context_window_exceeded`, or `compaction` (beta)
  */
 export func stopReason(reply as json.Value) as string {
     return textAt($reply, "/stop_reason");
@@ -599,7 +618,8 @@ export func stopReason(reply as json.Value) as string {
  * `stop_details`.
  *
  * @param reply {json.Value} the reply
- * @return {string} such as `cyber`, `bio`, `frontier_llm`, `reasoning_extraction` or `general_harms`; `""` when the reply is not a refusal or names no category
+ * @return {string} such as `cyber`, `bio`, `frontier_llm`, `reasoning_extraction` or
+ *   `general_harms`; `""` when the reply is not a refusal or names no category
  */
 export func refusalCategory(reply as json.Value) as string {
     if (stopReason($reply) != "refusal") {

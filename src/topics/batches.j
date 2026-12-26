@@ -16,11 +16,13 @@ def const CUSTOM_ID as string init '^[a-zA-Z0-9_-]{1,64}$';
  * any order; match them by `custom_id`.
  *
  * @param customId {string} 1 to 64 letters, digits, `_` and `-`, unique in the batch
- * @param params {json.Value} a Messages request, as for `chat`; server-side `fallbacks` are refused in a batch
+ * @param params {json.Value} a Messages request, as for `chat`; server-side `fallbacks` are refused
+ *   in a batch
  * @return {json.Value} the batch request
  * @throws {AnthropicError} kind "anthropic" for a malformed id or request
  * @example
- *   $reqs[] = anthropic.batchRequest("q-1", anthropic.addUserText(anthropic.newRequest(anthropic.DEFAULT_MODEL), "Hi"));
+ *   $reqs[] = anthropic.batchRequest("q-1",
+ *       anthropic.addUserText(anthropic.newRequest(anthropic.DEFAULT_MODEL), "Hi"));
  */
 export func batchRequest(customId as string, params as json.Value) as json.Value {
     if (not regex.matches(CUSTOM_ID, $customId)) {
@@ -57,8 +59,10 @@ func batchReply(v as json.Value, what as string) {
  *
  * @param c {Client} the client
  * @param requests {list of json.Value} 1 to 100000 requests from `batchRequest`, with unique ids
- * @return {json.Value} the batch: `id`, `processing_status` (`in_progress`), `request_counts`, `created_at`, `expires_at`, ...
- * @throws {AnthropicError} kind "anthropic" for no requests, a repeated custom_id, a status that is not 2xx, or a failed request
+ * @return {json.Value} the batch: `id`, `processing_status` (`in_progress`), `request_counts`,
+ *   `created_at`, `expires_at`, ...
+ * @throws {AnthropicError} kind "anthropic" for no requests, a repeated custom_id, a status that is
+ *   not 2xx, or a failed request
  * @throws {Error} kind "limit" for more than `MAX_BATCH_REQUESTS` requests
  * @example
  *   def b as json.Value init anthropic.createBatch($c, $reqs);
@@ -98,7 +102,8 @@ export func createBatch(c as Client, requests as list of json.Value) as json.Val
  * @param c {Client} the client
  * @param id {string} the batch id, such as `msgbatch_01HkcTjaV5uDC8jWR4ZsDV8d`
  * @return {json.Value} the batch
- * @throws {AnthropicError} kind "anthropic" with status 404 for an unknown batch, or when the request fails
+ * @throws {AnthropicError} kind "anthropic" with status 404 for an unknown batch, or when the
+ *   request fails
  */
 export func batch(c as Client, id as string) as json.Value {
     checkId($id, "a batch id");
@@ -208,12 +213,14 @@ export func waitBatch(c as Client, id as string, pollMs as int, timeoutMs as int
  * @param c {Client} the client
  * @param id {string} the batch id
  * @return {list of json.Value} the results
- * @throws {AnthropicError} kind "anthropic" when the status is not 2xx, the request fails, or a line is not a result
+ * @throws {AnthropicError} kind "anthropic" when the status is not 2xx, the request fails, or a
+ *   line is not a result
  * @throws {Error} kind "limit" when the results are over the client's cap (`withMaxBytes`)
  * @example
  *   for (def r in anthropic.batchResults($c, $id)) {
  *       if (json.asString($r, "/result/type") == "succeeded") {
- *           io.printf("%s: %s\n", json.asString($r, "/custom_id"), anthropic.text(json.get($r, "/result/message")));
+ *           io.printf("%s: %s\n", json.asString($r, "/custom_id"),
+ *               anthropic.text(json.get($r, "/result/message")));
  *       }
  *   }
  */
@@ -262,7 +269,8 @@ func parseResults(text as string, what as string) {
             }
             fail(io.sprintf("%s: line %d is not JSON", $what, $n));
         }
-        if (json.typeOf($v, "/custom_id") != "string" or json.typeOf($v, "/result/type") != "string") {
+        if (json.typeOf($v, "/custom_id") != "string" or
+            json.typeOf($v, "/result/type") != "string") {
             fail(io.sprintf("%s: line %d is not a batch result", $what, $n));
         }
         $out[] = $v;

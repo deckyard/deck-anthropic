@@ -11,19 +11,27 @@
 # a streamed reply with summarized thinking, then text in two deltas
 def const STREAM_THINKING as list of string init [
     'message_start',
-    '{"type":"message_start","message":{"id":"msg_01Stream","type":"message","role":"assistant","model":"claude-opus-5-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":25,"output_tokens":1,"cache_read_input_tokens":100,"cache_creation_input_tokens":0}}}',
+    '{"type":"message_start","message":{"id":"msg_01Stream","type":"message","role":"assistant",' +
+        '"model":"claude-opus-5-5","content":[],"stop_reason":null,"stop_sequence":null,' +
+        '"usage":{"input_tokens":25,"output_tokens":1,"cache_read_input_tokens":100,' +
+        '"cache_creation_input_tokens":0}}}',
     'content_block_start',
-    '{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}',
+    '{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"",' +
+        '"signature":""}}',
     'content_block_delta',
-    '{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Three moons, "}}',
+    '{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta",' +
+        '"thinking":"Three moons, "}}',
     'ping',
     '{"type":"ping"}',
     'content_block_delta',
-    '{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"briefly."}}',
+    '{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta",' +
+        '"thinking":"briefly."}}',
     'content_block_delta',
-    '{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"EqQBCgIYAhIM"}}',
+    '{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta",' +
+        '"signature":"EqQBCgIYAhIM"}}',
     'content_block_delta',
-    '{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"1gAAAA=="}}',
+    '{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta",' +
+        '"signature":"1gAAAA=="}}',
     'content_block_stop',
     '{"type":"content_block_stop","index":0}',
     'content_block_start',
@@ -31,11 +39,13 @@ def const STREAM_THINKING as list of string init [
     'content_block_delta',
     '{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Io, Europa"}}',
     'content_block_delta',
-    '{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" and Ganymede."}}',
+    '{"type":"content_block_delta","index":1,"delta":{"type":"text_delta",' +
+        '"text":" and Ganymede."}}',
     'content_block_stop',
     '{"type":"content_block_stop","index":1}',
     'message_delta',
-    '{"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":42,"output_tokens_details":{"thinking_tokens":20}}}',
+    '{"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},' +
+        '"usage":{"output_tokens":42,"output_tokens_details":{"thinking_tokens":20}}}',
     'message_stop',
     '{"type":"message_stop"}'
 ];
@@ -43,7 +53,9 @@ def const STREAM_THINKING as list of string init [
 # a streamed tool call: the input arrives as pieces of JSON
 def const STREAM_TOOL as list of string init [
     'message_start',
-    '{"type":"message_start","message":{"id":"msg_01Tool","type":"message","role":"assistant","model":"claude-opus-5-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":400,"output_tokens":1}}}',
+    '{"type":"message_start","message":{"id":"msg_01Tool","type":"message","role":"assistant",' +
+        '"model":"claude-opus-5-5","content":[],"stop_reason":null,"stop_sequence":null,' +
+        '"usage":{"input_tokens":400,"output_tokens":1}}}',
     'content_block_start',
     '{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}',
     'content_block_delta',
@@ -51,17 +63,22 @@ def const STREAM_TOOL as list of string init [
     'content_block_stop',
     '{"type":"content_block_stop","index":0}',
     'content_block_start',
-    '{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_01Weather","name":"get_weather","input":{}}}',
+    '{"type":"content_block_start","index":1,"content_block":{"type":"tool_use",' +
+        '"id":"toolu_01Weather","name":"get_weather","input":{}}}',
     'content_block_delta',
-    '{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":""}}',
+    '{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta",' +
+        '"partial_json":""}}',
     'content_block_delta',
-    '{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"location\": \"Par"}}',
+    '{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta",' +
+        '"partial_json":"{\"location\": \"Par"}}',
     'content_block_delta',
-    '{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"is\", \"unit\": \"c\"}"}}',
+    '{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta",' +
+        '"partial_json":"is\", \"unit\": \"c\"}"}}',
     'content_block_stop',
     '{"type":"content_block_stop","index":1}',
     'message_delta',
-    '{"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},"usage":{"output_tokens":89}}',
+    '{"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},' +
+        '"usage":{"output_tokens":89}}',
     'message_stop',
     '{"type":"message_stop"}'
 ];
@@ -150,7 +167,8 @@ func testStreamThinkingAndText() {
     def reply as json.Value init streamReply($last.stream);
     testing.assertEqual(
         json.encode(json.get($reply, "/content")),
-        '[{"type":"thinking","thinking":"Three moons, briefly.","signature":"EqQBCgIYAhIM1gAAAA=="},' +
+        '[{"type":"thinking","thinking":"Three moons, briefly.",' +
+            '"signature":"EqQBCgIYAhIM1gAAAA=="},' +
             '{"type":"text","text":"Io, Europa and Ganymede."}]');
     testing.assertEqual(stopReason($reply), "end_turn");
     testing.assertEqual(text($reply), "Io, Europa and Ganymede.");
@@ -196,6 +214,37 @@ func testStreamToolUse() {
     testing.assertEqual($events[6].text, "");
     testing.assertEqual(text($reply), "Checking.");
     stopFake($f);
+}
+
+# The summary of a compaction block arrives in one delta; the reply sent back
+# must hold it, or the conversation before it is lost.
+func testStreamKeepsACompactionSummary() {
+    for (def summary in ['"The user wants a scraper."', 'null']) {
+        def events as list of string init [
+            STREAM_TOOL[0],
+            STREAM_TOOL[1],
+            'content_block_start',
+            '{"type":"content_block_start","index":0,' +
+                '"content_block":{"type":"compaction","content":null}}',
+            'content_block_delta',
+            '{"type":"content_block_delta","index":0,"delta":{"type":"compaction_delta",' +
+                '"content":' + $summary + ',"encrypted_content":"b3BhcXVl"}}',
+            'content_block_stop',
+            '{"type":"content_block_stop","index":0}',
+            'message_delta',
+            '{"type":"message_delta","delta":{"stop_reason":"compaction"},' +
+                '"usage":{"output_tokens":9}}',
+            'message_stop',
+            '{"type":"message_stop"}'
+        ];
+        def f as Fake init startFake([streamAnswer($events)]);
+        def seen as list of StreamEvent init readAll(openStream(fakeClient($f), streamRequest()));
+        def reply as json.Value init streamReply($seen[len($seen) - 1].stream);
+        testing.assertEqual(stopReason($reply), "compaction");
+        testing.assertEqual(json.encode(json.get($reply, "/content/0/content")), $summary);
+        testing.assertEqual(json.asString($reply, "/content/0/encrypted_content"), "b3BhcXVl");
+        stopFake($f);
+    }
 }
 
 func testStreamAnErrorEventIsAnAnthropicError() {
@@ -306,9 +355,11 @@ func testStreamMalformedEvents() {
         # a tool input that is not an object
         [
             'content_block_start',
-            '{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"t","name":"n","input":{}}}',
+            '{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"t",' +
+                '"name":"n","input":{}}}',
             'content_block_delta',
-            '{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"[1]"}}',
+            '{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta",' +
+                '"partial_json":"[1]"}}',
             'message_stop',
             '{"type":"message_stop"}'
         ]
@@ -405,7 +456,8 @@ func testStreamClosedByTheServerMidReplyIsKindClosed() {
         return serveRaw(
             $l,
             [
-                "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n" +
+                "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n" +
+                    "Transfer-Encoding: chunked\r\n\r\n" +
                     "23\r\nevent: ping\ndata: " + '{"type":"ping"}' + "\n\n\r\n"
             ]);
     };
@@ -420,4 +472,54 @@ func testStreamClosedByTheServerMidReplyIsKindClosed() {
     }
     testing.assertEqual(task.wait($t), 1);
     net.close($l);
+}
+
+func testStreamBadEventsStayInKind() {
+    def big as string init "99999999999999999999999";
+    for (def bad in [
+        "oops " + KEY,
+        '{"type":"content_block_start","index":' + $big + ',"content_block":{"type":"text"}}'
+    ]) {
+        def f as Fake init startFake([
+            "200\ncontent-type: text/event-stream\n\n" +
+                'data: {"type":"message_start","message":{"content":[]}}' +
+                "\n\ndata: " + $bad + "\n\n"
+        ]);
+        try {
+            readAll(openStream(fakeClient($f), streamRequest()));
+            missed($bad);
+        } catch (e) {
+            testing.assertEqual($e.kind, "anthropic");
+            testing.assertFalse(strings.contains($e.message, KEY));
+        }
+        stopFake($f);
+    }
+}
+
+# A reply cut at max_tokens inside a tool input keeps the text before it; the
+# cut call is left out rather than returned with an empty input.
+func testStreamCutInsideAToolInputKeepsTheText() {
+    for (def why in ["max_tokens", "model_context_window_exceeded"]) {
+        def events as list of string init [];
+        for (def part in STREAM_TOOL) {
+            if (not strings.contains($part, "is\\\", ")) {
+                $events[] = strings.replace(
+                    $part,
+                    '"stop_reason":"tool_use"',
+                    '"stop_reason":"' + $why + '"');
+            } else {
+                # its event name went in already
+                $events = $events[..len($events) - 1];
+            }
+        }
+        def f as Fake init startFake([streamAnswer($events)]);
+        def got as list of StreamEvent init readAll(openStream(fakeClient($f), streamRequest()));
+        def last as Stream init $got[len($got) - 1].stream;
+        def reply as json.Value init streamReply($last);
+        stopFake($f);
+        testing.assertEqual(stopReason($reply), $why);
+        testing.assertEqual(text($reply), "Checking.");
+        testing.assertEqual(len(toolCalls($reply)), 0);
+        testing.assertEqual($last.pieces[1], '{"location": "Par');
+    }
 }
