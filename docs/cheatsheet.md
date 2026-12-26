@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # anthropic cheatsheet
 
 Every export of `@deckyard/anthropic`. Guides are listed in
@@ -167,7 +164,7 @@ no byte within `timeoutMs` is `"timeout"`.
 |---|---|
 | `type as string` | `message_start`, `content_block_start`, `content_block_delta`, `content_block_stop`, `message_delta`, `message_stop`, `ping`, ...; `""` past the end |
 | `index as int` | the content block of a `content_block_*` event, -1 otherwise |
-| `delta as string` | a delta's type: `text_delta`, `thinking_delta`, `input_json_delta`, `signature_delta`, `citations_delta` |
+| `delta as string` | a delta's type: `text_delta`, `thinking_delta`, `input_json_delta`, `signature_delta`, `citations_delta`, `compaction_delta` |
 | `text as string` | the answer text a `text_delta` added |
 | `thinking as string` | the thinking a `thinking_delta` added |
 | `data as json.Value` | the event's whole data |

@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Design
 
 ## Scope
@@ -18,13 +15,14 @@ API rather than one generic LLM deck. The wire formats differ in every part
 a client touches: Anthropic takes `system` as a top-level field, requires
 `max_tokens`, and returns typed content blocks (`text`, `tool_use`,
 `thinking`, ...) with tool input as an object. A common facade would hide
-what each API does well; a provider-neutral `llm` facade is planned as its
-own deck over the three, after they are released.
+what each API does well; the provider-neutral facade over the three is
+the `@deckyard/llm` deck.
 
 Not in this version:
 
-- **The Files API upload.** It needs a multipart upload; reading and
-  deleting files works through `call`.
+- **The Files API upload.** `uploadFile` is not written yet (`http.sendParts`
+  sends the multipart body); reading and deleting files works through
+  `call`.
 - **Managed Agents.** A separate surface with its own beta and event
   stream; it would be a deck of its own on top of this client.
 
@@ -68,7 +66,7 @@ Not in this version:
   `toolError(message)` for an error the model can recover from. Jennifer
   has no closures, so `runToolsWith` passes a context value to every call.
 - **The three AI decks share one surface,** aligned on purpose so the
-  planned facade is mostly routing: the request builders, `tool` /
+  `llm` deck is mostly routing: the request builders, `tool` /
   `addTool` / `addTools`, `toolError`, `ToolCall`, `ToolRun`, the common
   core of `Usage` (`inputTokens` with the cache included, `outputTokens`,
   `totalTokens`, `cachedTokens`, `reasoningTokens`), one retry rule,
@@ -93,7 +91,9 @@ Not in this version:
   stream value carries the message so far and each block's pieces, and at
   `message_stop` puts them into the reply `chat` would have returned:
   thinking blocks keep their whole signature, tool inputs are decoded from
-  their `input_json_delta` pieces once, at the end. That keeps
+  their `input_json_delta` pieces once, at the end. A tool call cut at a token
+  limit is left out: the text before it is paid for and kept, and an empty
+  input in its place could be run. That keeps
   `streamReply` usable with `addReply` and every reader, and lets the
   `llm` facade call this deck instead of copying its headers.
   The names (`openStream`, `next`, `closeStream`, `streamReply`) are the
@@ -101,7 +101,8 @@ Not in this version:
 - **What a stream checks.** Events must come in the documented order:
   `message_start` first, a block's deltas after its start, block indexes
   in sequence, each delta fitting its block (text into `text`, thinking
-  and signatures into `thinking`, partial JSON into a tool block). A
+  and signatures into `thinking`, partial JSON into a tool block, a summary
+  into `compaction`). A
   departure is kind `"anthropic"`, not skipped: a reply put together from
   an event stream the deck misread would be wrong silently.
 - **Streams and retries.** Opening is retried like every request (the
