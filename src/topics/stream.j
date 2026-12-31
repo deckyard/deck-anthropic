@@ -24,7 +24,10 @@ def const MAX_STREAM_BLOCKS as int init 4096;
  * @field message {json.Value} the message as it has arrived, without its content
  * @field blocks {list of json.Value} the content blocks as they started, with signatures and
  *   citations added
- * @field pieces {list of string} each block's streamed text, thinking or partial tool input so far
+ * @field parts {list of list of string} each block's streamed text, thinking or partial tool input
+ *   so far, in the pieces `grown` keeps
+ * @field pieces {list of string} each block's whole streamed text, thinking or partial tool input,
+ *   once `done`; empty before
  * @field reply {json.Value} the whole reply, once `done`
  * @field done {bool} whether the reply has ended
  */
@@ -36,6 +39,7 @@ export def struct Stream {
     started as bool,
     message as json.Value,
     blocks as list of json.Value,
+    parts as list of list of string,
     pieces as list of string,
     reply as json.Value,
     done as bool
@@ -151,6 +155,7 @@ export func openStream(c as Client, req as json.Value) as Stream {
                 started: false,
                 message: json.map(),
                 blocks: [],
+                parts: [],
                 pieces: [],
                 reply: json.decode("null"),
                 done: false
@@ -414,7 +419,7 @@ func takeIn(s as Stream, e as sse.Event) as StreamEvent {
                     MAX_STREAM_BLOCKS));
             }
             $st.blocks[] = json.get($v, "/content_block");
-            $st.pieces[] = "";
+            $st.parts[] = [];
             $ev.index = $i;
         }
         when "content_block_delta" {
@@ -424,6 +429,15 @@ func takeIn(s as Stream, e as sse.Event) as StreamEvent {
         }
         when "content_block_stop" { $ev.index = seenIndex($st, $v); }
         when "message_delta" {
+            for (def field in ["/delta", "/usage"]) {
+                if (not lists.contains(["map", "missing"], json.typeOf($v, $field))) {
+                    fail(io.sprintf(
+                        "%s: a message_delta whose %s is a %s, not an object",
+                        $st.what,
+                        $field[1..],
+                        json.typeOf($v, $field)));
+                }
+            }
             if (json.typeOf($v, "/delta") == "map") {
                 $st.message = mergedInto($st.message, json.get($v, "/delta"));
             }
@@ -439,6 +453,12 @@ func takeIn(s as Stream, e as sse.Event) as StreamEvent {
             }
         }
         when "message_stop" {
+            if (json.typeOf($st.message, "/stop_reason") != "string") {
+                fail($st.what + ": message_stop came without a stop reason before it");
+            }
+            for (def p in $st.parts) {
+                $st.pieces[] = joined($p);
+            }
             $st.reply = finished($st);
             $st.done = true;
             $ev.done = true;
@@ -467,12 +487,12 @@ func takeDelta(e as StreamEvent, v as json.Value) as StreamEvent {
         when "text_delta" {
             checkDelta($ev.stream, $kind == "text", $ev.delta, $kind);
             $ev.text = textAt($v, "/delta/text");
-            $ev.stream.pieces[$i] = $ev.stream.pieces[$i] + $ev.text;
+            $ev.stream.parts[$i] = grown($ev.stream.parts[$i], $ev.text);
         }
         when "thinking_delta" {
             checkDelta($ev.stream, $kind == "thinking", $ev.delta, $kind);
             $ev.thinking = textAt($v, "/delta/thinking");
-            $ev.stream.pieces[$i] = $ev.stream.pieces[$i] + $ev.thinking;
+            $ev.stream.parts[$i] = grown($ev.stream.parts[$i], $ev.thinking);
         }
         when "signature_delta" {
             checkDelta($ev.stream, $kind == "thinking", $ev.delta, $kind);
@@ -483,10 +503,13 @@ func takeDelta(e as StreamEvent, v as json.Value) as StreamEvent {
         }
         when "input_json_delta" {
             checkDelta($ev.stream, $kind != "text" and $kind != "thinking", $ev.delta, $kind);
-            $ev.stream.pieces[$i] = $ev.stream.pieces[$i] + textAt($v, "/delta/partial_json");
+            $ev.stream.parts[$i] = grown($ev.stream.parts[$i], textAt($v, "/delta/partial_json"));
         }
         when "citations_delta" {
             checkDelta($ev.stream, $kind == "text", $ev.delta, $kind);
+            if (not json.has($v, "/delta/citation")) {
+                fail($ev.stream.what + ": a citations_delta has no citation");
+            }
             if (json.typeOf($block, "/citations") != "list") {
                 $block = json.set($block, "/citations", json.list());
             }
@@ -507,6 +530,44 @@ func takeDelta(e as StreamEvent, v as json.Value) as StreamEvent {
         }
     }
     return $ev;
+}
+
+/**
+ * Add a piece to a text that grows with every event. The text is kept as a
+ * short list, entry `k` either `""` or 2^k pieces joined, later entries the
+ * older text: a stream is a value and copied from event to event, so one
+ * string, or one entry per piece, would be copied whole each time.
+ *
+ * @param parts {list of string} the text so far, `[]` to start
+ * @param piece {string} the piece, `""` for none
+ * @return {list of string} the text with the piece; `joined` reads it
+ */
+func grown(parts as list of string, piece as string) as list of string {
+    if ($piece == "") {
+        return $parts;
+    }
+    def out as list of string init $parts;
+    def carry as string init $piece;
+    for (def k in 0..len($out)) {
+        if ($out[$k] == "") {
+            $out[$k] = $carry;
+            return $out;
+        }
+        $carry = $out[$k] + $carry;
+        $out[$k] = "";
+    }
+    $out[] = $carry;
+    return $out;
+}
+
+/**
+ * The text `grown` built up.
+ *
+ * @param parts {list of string} its pieces
+ * @return {string} the text
+ */
+func joined(parts as list of string) as string {
+    return strings.join(lists.reverse($parts), "");
 }
 
 /**
@@ -571,8 +632,8 @@ func mergedInto(into as json.Value, from as json.Value) as json.Value {
 /**
  * The whole reply of a stream at `message_stop`: each block with its
  * streamed text, thinking or tool input put into it. A tool call that the
- * token limit cut inside its input is left out: with a partial or empty input
- * a program might run it.
+ * token limit cut before or inside its input is left out: with a partial or
+ * empty input a program might run it.
  *
  * @param s {Stream} the stream
  * @return {json.Value} the reply, as `chat` returns it
@@ -600,18 +661,26 @@ func finished(s as Stream) as json.Value {
 }
 
 /**
- * Whether the reply was cut at a token limit inside this last block's tool input.
+ * Whether the reply was cut at a token limit before or inside this last
+ * block's tool input. Without any input it cannot be told from a complete call
+ * of a tool without parameters, and counts as cut: such a call ends the reply
+ * with `tool_use`.
  *
  * @param s {Stream} the stream
  * @param piece {string} the block's streamed text
- * @return {bool} true when it is a tool input that does not end
+ * @return {bool} true when it is a tool input that is missing or does not end
  */
 func cutShort(s as Stream, piece as string) as bool {
     def why as string init textAt($s.message, "/stop_reason");
-    if ($piece == "" or ($why != "max_tokens" and $why != "model_context_window_exceeded")) {
+    if ($why != "max_tokens" and $why != "model_context_window_exceeded") {
         return false;
     }
-    def type as string init blockType($s.blocks[len($s.blocks) - 1]);
+    def last as json.Value init $s.blocks[len($s.blocks) - 1];
+    if ($piece == "") {
+        # only a block that starts with an empty input waits for one
+        return json.typeOf($last, "/input") == "map" and json.length($last, "/input") == 0;
+    }
+    def type as string init blockType($last);
     if ($type == "text" or $type == "thinking") {
         return false;
     }
@@ -710,7 +779,8 @@ export func closeStream(s as Stream) as null {
  * returned it: thinking blocks with their signatures, tool inputs as
  * objects, `stop_reason` and the final `usage`. `text`, `toolCalls`,
  * `usage` and `addReply` take it. When the reply stopped at a token limit
- * (`stopReason` `max_tokens`) inside a tool's input, that tool call is left out.
+ * (`stopReason` `max_tokens`) before or inside a tool's input, that tool call is
+ * left out.
  *
  * @param s {Stream} the stream, after the event that is `done`
  * @return {json.Value} the reply

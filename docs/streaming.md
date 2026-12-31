@@ -46,9 +46,10 @@ stream early; from another task it ends a `next` waiting there with kind
 `"closed"`.
 
 A reply that stops at a token limit (`stopReason` is `max_tokens` or
-`model_context_window_exceeded`) may end inside a tool's input. `streamReply`
-then returns what came before and leaves that tool call out, so it cannot be run
-with half its input; the cut text is the last item of the stream's `pieces`.
+`model_context_window_exceeded`) may end before or inside a tool's input.
+`streamReply` then returns what came before and leaves that tool call out, so it
+cannot be run without its input or with half of it; the cut text is the last
+item of the `pieces` of the stream that is `done`.
 
 ## What is sent and when it fails
 
@@ -58,7 +59,7 @@ with half its input; the cut text is the last item of the stream's `pieces`.
 | any other status | `AnthropicError` with the status, type and request id |
 | a 200 that is not `text/event-stream` | `AnthropicError` |
 | an `error` event (`overloaded_error`, `api_error`) | `AnthropicError` with `status` 200, the event's `type` and the reply's request id |
-| an event that does not fit (a delta before its block, text into a thinking block, data that is not JSON) | `AnthropicError` |
+| an event that does not fit (a delta before its block, text into a thinking block, data that is not JSON, `message_stop` without a stop reason) | `AnthropicError` |
 | the stream ends before `message_stop`, or the server closes it | kind `"closed"` |
 | an event over 16 MiB, the stream over `maxBytes`, more than 4096 blocks | kind `"limit"` |
 | no byte within the client's `timeoutMs` (10 minutes) | kind `"timeout"` |

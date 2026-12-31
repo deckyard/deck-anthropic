@@ -154,7 +154,8 @@ no byte within `timeoutMs` is `"timeout"`.
 | `started as bool` | whether `message_start` has arrived |
 | `message as json.Value` | the message so far, without its content |
 | `blocks as list of json.Value` | the content blocks as they started, signatures and citations added |
-| `pieces as list of string` | each block's streamed text, thinking or partial input so far |
+| `parts as list of list of string` | each block's streamed text, thinking or partial input so far, in internal pieces |
+| `pieces as list of string` | each block's whole streamed text, thinking or partial input, once `done`; empty before |
 | `reply as json.Value` | the whole reply, once `done` |
 | `done as bool` | whether the reply has ended |
 

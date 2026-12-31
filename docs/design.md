@@ -93,16 +93,24 @@ Not in this version:
   thinking blocks keep their whole signature, tool inputs are decoded from
   their `input_json_delta` pieces once, at the end. A tool call cut at a token
   limit is left out: the text before it is paid for and kept, and an empty
-  input in its place could be run. That keeps
+  input in its place could be run. That includes a last call without any input
+  delta: it may be a complete call of a tool without parameters, but the two
+  look alike, and a complete call normally ends with `tool_use`. That keeps
   `streamReply` usable with `addReply` and every reader, and lets the
   `llm` facade call this deck instead of copying its headers.
   The names (`openStream`, `next`, `closeStream`, `streamReply`) are the
   ones the `openai`, `gemini` and `llm` decks use.
+- **Streamed text is kept in pieces.** A `Stream` is a value, copied from
+  event to event, so one growing string costs quadratic time, and a list with
+  one entry per delta does too. `grown` merges pieces like a binary counter
+  (entry `k` is empty or 2^k pieces), which keeps each block's list under 32
+  entries and copies each byte about log2 of the event count times; `joined`
+  puts the text together once, at `message_stop`.
 - **What a stream checks.** Events must come in the documented order:
   `message_start` first, a block's deltas after its start, block indexes
   in sequence, each delta fitting its block (text into `text`, thinking
   and signatures into `thinking`, partial JSON into a tool block, a summary
-  into `compaction`). A
+  into `compaction`), and a stop reason before `message_stop`. A
   departure is kind `"anthropic"`, not skipped: a reply put together from
   an event stream the deck misread would be wrong silently.
 - **Streams and retries.** Opening is retried like every request (the

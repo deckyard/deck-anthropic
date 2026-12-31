@@ -360,9 +360,29 @@ func testStreamMalformedEvents() {
             'content_block_delta',
             '{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta",' +
                 '"partial_json":"[1]"}}',
+            'message_delta',
+            '{"type":"message_delta","delta":{"stop_reason":"tool_use"}}',
             'message_stop',
             '{"type":"message_stop"}'
-        ]
+        ],
+        # a citation without its content
+        [
+            'content_block_start',
+            '{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}',
+            'content_block_delta',
+            '{"type":"content_block_delta","index":0,"delta":{"type":"citations_delta"}}'
+        ],
+        # no stop reason
+        ['message_stop', '{"type":"message_stop"}'],
+        [
+            'message_delta',
+            '{"type":"message_delta","delta":{"stop_reason":5}}',
+            'message_stop',
+            '{"type":"message_stop"}'
+        ],
+        # a delta or usage that is not an object
+        ['message_delta', '{"type":"message_delta","delta":"x"}'],
+        ['message_delta', '{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":5}']
     ];
     for (def tail in $cases) {
         def f as Fake init startFake([streamAnswer(lists.concat($start, $tail))]);
@@ -494,6 +514,56 @@ func testStreamBadEventsStayInKind() {
         }
         stopFake($f);
     }
+}
+
+# Cut right after a tool call started: the call has no input yet and is left
+# out, a finished block of another type without deltas is kept.
+func testStreamCutBeforeAToolInput() {
+    def thinking as string init '{"type":"redacted_thinking","data":"b3BhcXVl"}';
+    def call as string init '{"type":"tool_use","id":"t","name":"n","input":{}}';
+    for (def one in [
+        [$call, "max_tokens", "[]"],
+        [$call, "model_context_window_exceeded", "[]"],
+        [$call, "tool_use", "[" + $call + "]"],
+        [$thinking, "max_tokens", "[" + $thinking + "]"]
+    ]) {
+        def f as Fake init startFake([
+            streamAnswer([
+                STREAM_TOOL[0],
+                STREAM_TOOL[1],
+                'content_block_start',
+                '{"type":"content_block_start","index":0,"content_block":' + $one[0] + '}',
+                'content_block_stop',
+                '{"type":"content_block_stop","index":0}',
+                'message_delta',
+                '{"type":"message_delta","delta":{"stop_reason":"' + $one[1] + '"}}',
+                'message_stop',
+                '{"type":"message_stop"}'
+            ])
+        ]);
+        def got as list of StreamEvent init readAll(openStream(fakeClient($f), streamRequest()));
+        def reply as json.Value init streamReply($got[len($got) - 1].stream);
+        stopFake($f);
+        testing.assertEqual(json.encode(json.get($reply, "/content")), $one[2]);
+    }
+}
+
+# The pieces come out in order, whatever their number, and stay few: each event
+# copies the list.
+func testStreamedPieces() {
+    def parts as list of string init [];
+    def want as list of string init [];
+    testing.assertEqual(joined($parts), "");
+    for (def i in 0..1000) {
+        def piece as string init convert.toString($i) + ",";
+        $parts = grown(grown($parts, $piece), "");
+        $want[] = $piece;
+        testing.assertTrue(len($parts) <= 10);
+        if ($i % 37 == 0) {
+            testing.assertEqual(joined($parts), strings.join($want, ""));
+        }
+    }
+    testing.assertEqual(joined($parts), strings.join($want, ""));
 }
 
 # A reply cut at max_tokens inside a tool input keeps the text before it; the
